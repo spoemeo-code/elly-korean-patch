@@ -1,9 +1,37 @@
 {
+ "Alex's Mobs Music Mod 1.20-26.1.2 v1.1.0": {
+  "name": "Alex's Mobs Extra Music",
+  "does": "Alex's Mobs 보스와 싸울 때 전투 음악이 나옵니다.",
+  "add": "이제 Alex's Mobs 보스전에서 음악이 나옵니다.",
+  "del": "이제 Alex's Mobs 보스전에서 음악이 나오지 않습니다.",
+  "lib": false
+ },
+ "Boss Music Mod 1.21.x v1.2.1": {
+  "name": "Boss Music Mod",
+  "does": "위더나 엔더 드래곤과 싸울 때 전투 음악이 나옵니다.",
+  "add": "이제 위더와 엔더 드래곤 전투에서 음악이 나옵니다.",
+  "del": "이제 위더와 엔더 드래곤 전투에서 음악이 나오지 않습니다.",
+  "lib": false
+ },
  "IceAndFireCE-2.0-beta.15-1.21.1-fabric": {
   "name": "Ice and Fire CE",
   "does": "드래곤과 여러 신화 속 생물, 장비가 생깁니다.",
   "add": "이제 월드에서 드래곤과 신화 속 생물을 만날 수 있습니다.",
   "del": "이제 드래곤과 Ice and Fire 생물이 나오지 않습니다.",
+  "lib": false
+ },
+ "[1.21-1.21.1]witherswrath-1.16": {
+  "name": "Wither's Wrath",
+  "does": "위더와의 전투를 새 공격과 단계로 더 어렵게 바꿉니다.",
+  "add": "이제 위더가 새로운 공격으로 더 거세게 싸웁니다.",
+  "del": "이제 위더 전투가 원래대로 돌아갑니다.",
+  "lib": false
+ },
+ "accdelight": {
+  "name": "Alex's Caves: Continued Delight",
+  "does": "Alex's Caves 재료로 Farmer's Delight 요리를 만들 수 있게 합니다.",
+  "add": "이제 동굴에서 얻은 재료로 새 요리를 만들 수 있습니다.",
+  "del": "이제 Alex's Caves 재료로 만들던 요리가 사라집니다.",
   "lib": false
  },
  "accents": {
@@ -41,6 +69,13 @@
   "del": "이제 AdoraBuild 구조물이 새로 생기지 않습니다.",
   "lib": false
  },
+ "adventurez": {
+  "name": "AdventureZ",
+  "does": "새 보스와 여러 생물이 생깁니다.",
+  "add": "이제 월드에서 AdventureZ의 새 생물과 보스를 만날 수 있습니다.",
+  "del": "이제 AdventureZ 생물과 보스가 나오지 않습니다.",
+  "lib": false
+ },
  "aether": {
   "name": "The Aether",
   "does": "하늘 위에 떠 있는 새 차원 에테르를 더합니다.",
@@ -67,6 +102,13 @@
   "does": "Alex's Mobs 보스와 싸울 때 전용 음악이 흐릅니다.",
   "add": "이제 Alex's Mobs 보스와 싸울 때 음악이 나옵니다.",
   "del": "이제 Alex's Mobs 보스전에서 전용 음악이 나오지 않습니다.",
+  "lib": false
+ },
+ "alexscaves": {
+  "name": "Alex's Caves",
+  "does": "땅속 깊은 곳에 분위기가 전혀 다른 동굴 생물 군계 다섯 가지가 생깁니다.",
+  "add": "이제 땅속에서 새로운 동굴 생물 군계를 만날 수 있습니다.",
+  "del": "이제 Alex's Caves 동굴과 생물이 생기지 않습니다.",
   "lib": false
  },
  "alexscuisine": {
@@ -174,6 +216,20 @@
   "del": "이제 Artifacts 보물 장신구가 나오지 않습니다.",
   "lib": false
  },
+ "attributefix": {
+  "name": "AttributeFix",
+  "does": "체력·방어력 같은 능력치의 최대값 제한을 풀어서 여러 모드가 제대로 작동하게 하는 기반 모드입니다.",
+  "add": "",
+  "del": "",
+  "lib": true
+ },
+ "attributefix-fabric-1.21.1-21.1.3": {
+  "name": "AttributeFix",
+  "does": "체력·방어력 같은 능력치의 최대값 제한을 풀어서 여러 모드가 제대로 작동하게 하는 기반 모드입니다.",
+  "add": "",
+  "del": "",
+  "lib": true
+ },
  "aurae": {
   "name": "Aurae!",
   "does": "주변에 은은한 분위기 효과를 더합니다.",
@@ -187,6 +243,13 @@
   "add": "이제 도끼로 싸워도 내구도가 덜 닳고 약탈을 붙일 수 있습니다.",
   "del": "이제 도끼로 싸우면 내구도가 원래대로 두 배 닳습니다.",
   "lib": false
+ },
+ "azurelib": {
+  "name": "AzureLib",
+  "does": "여러 모드가 생물과 아이템의 모델·움직임을 그릴 때 쓰는 기반 모드입니다.",
+  "add": "",
+  "del": "",
+  "lib": true
  },
  "balm": {
   "name": "Balm",
@@ -258,6 +321,13 @@
   "del": "이제 파티를 만들 수 없습니다.",
   "lib": false
  },
+ "better-party-tamed-mobs-fabric-1.21.1-1.0.3": {
+  "name": "Better Party Tamed Mobs",
+  "does": "길들인 동물이 같은 파티원을 공격하지 않게 합니다.",
+  "add": "이제 길들인 동물이 파티원을 공격하지 않습니다.",
+  "del": "이제 길들인 동물이 파티원을 공격할 수 있습니다.",
+  "lib": false
+ },
  "better-party-x-xaeros-world-map": {
   "name": "Better Party X Xaero's World Map",
   "does": "같은 파티원의 위치를 Xaero 월드 지도에 얼굴이나 점으로 보여 줍니다.",
@@ -271,6 +341,13 @@
   "add": "이제 삼지창을 더 다양하게 쓸 수 있습니다.",
   "del": "이제 삼지창이 원래대로 돌아갑니다.",
   "lib": false
+ },
+ "better_party_ftb_teams": {
+  "name": "Better Party X FTB Teams",
+  "does": "Better Party 파티를 FTB Teams 팀과 똑같이 맞춰 주는 연결 모드입니다.",
+  "add": "",
+  "del": "",
+  "lib": true
  },
  "betterend-elytra-fix": {
   "name": "BetterEnd Elytra Fix",
@@ -391,6 +468,13 @@
   "del": "이제 상자나 동물을 들고 다닐 수 없습니다.",
   "lib": false
  },
+ "cerbonsapi": {
+  "name": "CerbonsAPI",
+  "does": "CERBON 모드들이 쓰는 기반 모드입니다.",
+  "add": "",
+  "del": "",
+  "lib": true
+ },
  "charm-of-undying": {
   "name": "Charm of Undying (Fabric/Forge/Quilt)",
   "does": "불사의 토템을 장신구 칸에 끼워도 효과가 납니다.",
@@ -446,6 +530,13 @@
   "add": "이제 경험치 구슬이 뭉쳐서 렉이 덜합니다.",
   "del": "이제 경험치 구슬이 뭉치지 않고 하나씩 흩어집니다.",
   "lib": false
+ },
+ "codxlib": {
+  "name": "CodxLib",
+  "does": "Codx 모드들이 쓰는 기반 모드입니다.",
+  "add": "",
+  "del": "",
+  "lib": true
  },
  "collective": {
   "name": "Collective",
@@ -643,6 +734,13 @@
   "del": "이제 재접속하면 전에 쓴 채팅 기록이 지워집니다.",
   "lib": false
  },
+ "dummmmmmy": {
+  "name": "MmmMmmMmmMmm",
+  "does": "갑옷을 입힐 수 있는 허수아비가 생기고, 때리면 들어간 피해가 숫자로 보입니다.",
+  "add": "이제 허수아비를 세워 두고 무기 피해를 확인할 수 있습니다.",
+  "del": "이제 피해를 보여 주는 허수아비가 사라집니다.",
+  "lib": false
+ },
  "dungeon-and-taverns": {
   "name": "Dungeons and Taverns",
   "does": "던전과 여관 같은 새 구조물을 월드에 더합니다.",
@@ -755,11 +853,25 @@
   "del": "이제 마법이 부여된 책에 마법 설명이 나오지 않습니다.",
   "lib": false
  },
+ "end-remastered-dimension-fix": {
+  "name": "End Remastered Dimension Compat",
+  "does": "End Remastered를 다른 엔드 구조물 모드와 함께 쓸 수 있게 맞추는 호환 모드입니다.",
+  "add": "",
+  "del": "",
+  "lib": true
+ },
  "endermanoverhaul": {
   "name": "Enderman Overhaul (Fabric port)",
   "does": "바이옴마다 생김새와 습성이 다른 엔더맨이 나타납니다.",
   "add": "이제 바이옴마다 모습이 다른 여러 엔더맨을 만날 수 있습니다.",
   "del": "이제 바이옴별 엔더맨은 나오지 않고 원래 엔더맨만 나옵니다.",
+  "lib": false
+ },
+ "endrem": {
+  "name": "End Remastered",
+  "does": "엔드로 가는 길이 바뀌어, 여러 종류의 엔더의 눈을 모아야 엔드 차원문이 열립니다.",
+  "add": "이제 엔드 차원문을 열려면 여러 종류의 눈을 모아야 합니다.",
+  "del": "이제 엔드 차원문을 원래 방식대로 엽니다.",
   "lib": false
  },
  "ends-delight": {
@@ -825,6 +937,13 @@
   "del": "이제 웨이스톤으로 순간이동할 수 없습니다.",
   "lib": false
  },
+ "fabricshieldlib": {
+  "name": "Fabric Shield Lib",
+  "does": "여러 모드의 방패가 무늬·마법 부여와 함께 제대로 작동하게 하는 기반 모드입니다.",
+  "add": "",
+  "del": "",
+  "lib": true
+ },
  "fabrishot": {
   "name": "Fabrishot",
   "does": "아주 큰 해상도로 스크린샷을 찍을 수 있습니다.",
@@ -888,6 +1007,13 @@
   "del": "이제 메모리 절약 최적화가 적용되지 않습니다.",
   "lib": false
  },
+ "foodeffecttooltips": {
+  "name": "Food Effect Tooltips",
+  "does": "음식에 마우스를 올리면 먹었을 때 받는 효과가 보입니다.",
+  "add": "이제 음식 설명에서 먹었을 때 받는 효과를 볼 수 있습니다.",
+  "del": "이제 음식 설명에 효과가 표시되지 않습니다.",
+  "lib": false
+ },
  "forge-config-api-port": {
   "name": "Forge Config API Port",
   "does": "다른 모드들이 쓰는 기반 모드입니다.",
@@ -916,6 +1042,20 @@
   "del": "이제 추위 때문에 몸이 얼어붙지 않습니다.",
   "lib": false
  },
+ "ftb-library-fabric-2101.1.37": {
+  "name": "FTB Library",
+  "does": "FTB 모드들이 쓰는 기반 모드입니다.",
+  "add": "",
+  "del": "",
+  "lib": true
+ },
+ "ftb-teams-fabric-2101.1.11": {
+  "name": "FTB Teams",
+  "does": "플레이어끼리 팀을 묶어 다른 모드들이 같은 팀으로 알아보게 하는 기반 모드입니다.",
+  "add": "",
+  "del": "",
+  "lib": true
+ },
  "fusion-connected-textures": {
   "name": "Fusion (Connected Textures)",
   "does": "리소스팩의 이어지는 텍스처 같은 기능을 쓰게 해 주는 기반 모드입니다.",
@@ -929,6 +1069,13 @@
   "add": "",
   "del": "",
   "lib": true
+ },
+ "gachamachine-fabric-1.21.1-2.0.2": {
+  "name": "Bloo's Gacha Machine",
+  "does": "아이템을 넣고 돌리면 무엇이 들었는지 모르는 캡슐이 나오는 뽑기 기계가 생깁니다.",
+  "add": "이제 뽑기 기계를 돌려 캡슐을 뽑을 수 있습니다.",
+  "del": "이제 뽑기 기계와 캡슐이 사라집니다.",
+  "lib": false
  },
  "galosphere": {
   "name": "Galosphere",
@@ -1168,11 +1315,32 @@
   "del": "이제 이 모드로 월드를 백업하지 않습니다.",
   "lib": false
  },
+ "kaleidoscope-compat": {
+  "name": "Kaleidoscope Compat",
+  "does": "Kaleidoscope 모드를 다른 모드와 함께 쓸 수 있게 맞추는 호환 모드입니다.",
+  "add": "",
+  "del": "",
+  "lib": true
+ },
+ "kaleidoscope-cookery": {
+  "name": "Kaleidoscope Cookery",
+  "does": "냄비와 조리 도구로 여러 가지 요리를 만들 수 있습니다.",
+  "add": "이제 새 조리 도구로 다양한 요리를 만들 수 있습니다.",
+  "del": "이제 Kaleidoscope Cookery 요리와 조리 도구가 사라집니다.",
+  "lib": false
+ },
  "kawaii-1.0.3": {
   "name": "Kawaii",
   "does": "분홍빛 귀여운 작업대·화로·침대와 리본·레이스 장식이 생깁니다.",
   "add": "이제 귀여운 작업대와 화로, 침대로 방을 꾸밀 수 있습니다.",
   "del": "이제 귀여운 작업대·화로·침대와 장식을 쓸 수 없습니다.",
+  "lib": false
+ },
+ "kawaii-1.0.4": {
+  "name": "Kawaii",
+  "does": "토스트와 봉봉 상자 같은 귀여운 간식이 생깁니다.",
+  "add": "이제 토스트와 봉봉 상자를 만들어 먹을 수 있습니다.",
+  "del": "이제 Kawaii 간식이 사라집니다.",
   "lib": false
  },
  "kiwi-fabric": {
@@ -1357,6 +1525,13 @@
   "del": "이제 마법사용 구조물과 무기가 나오지 않습니다.",
   "lib": false
  },
+ "lne_paladins-fabric-1.2.0+1.21.1": {
+  "name": "LNE Paladins & Priests Add On",
+  "does": "성기사·사제 직업과 어울리는 새 구조물과 무기가 생깁니다.",
+  "add": "이제 성기사·사제 관련 구조물과 무기를 만날 수 있습니다.",
+  "del": "이제 성기사·사제 관련 구조물과 무기가 나오지 않습니다.",
+  "lib": false
+ },
  "loot-integrations": {
   "name": "Loot Integrations",
   "does": "구조물 상자에 다른 모드의 아이템도 섞여 나오게 합니다.",
@@ -1483,6 +1658,76 @@
   "del": "이제 물속 거품이 수면에서 그냥 사라집니다.",
   "lib": false
  },
+ "makujannu-chestgrading": {
+  "name": "Maku Jannu Chest Grading",
+  "does": "잔누 서버 전용 모드로, 상자 전리품에 등급을 나눠 줍니다.",
+  "add": "이제 상자에서 나오는 전리품에 등급이 나뉩니다.",
+  "del": "이제 상자 전리품에 등급이 나뉘지 않습니다.",
+  "lib": false
+ },
+ "makujannu-chestgrading-1.0.0": {
+  "name": "Maku Jannu Chest Grading",
+  "does": "잔누 서버 전용 모드로, 상자 전리품에 등급을 나눠 줍니다.",
+  "add": "이제 상자에서 나오는 전리품에 등급이 나뉩니다.",
+  "del": "이제 상자 전리품에 등급이 나뉘지 않습니다.",
+  "lib": false
+ },
+ "makujannu-cozyhome-breadbox-fix": {
+  "name": "Maku Jannu CozyHome Breadbox Crash Fix",
+  "does": "잔누 서버 전용 모드로, CozyHome 빵 상자 때문에 게임이 튕기던 문제를 고칩니다.",
+  "add": "이제 빵 상자를 써도 게임이 튕기지 않습니다.",
+  "del": "이제 빵 상자를 쓰면 게임이 튕길 수 있습니다.",
+  "lib": false
+ },
+ "makujannu-cozyhome-breadbox-fix-1.0.0": {
+  "name": "Maku Jannu CozyHome Breadbox Crash Fix",
+  "does": "잔누 서버 전용 모드로, CozyHome 빵 상자 때문에 게임이 튕기던 문제를 고칩니다.",
+  "add": "이제 빵 상자를 써도 게임이 튕기지 않습니다.",
+  "del": "이제 빵 상자를 쓰면 게임이 튕길 수 있습니다.",
+  "lib": false
+ },
+ "makujannu-emi-exclusion": {
+  "name": "Maku Jannu EMI Exclusion Fix",
+  "does": "잔누 서버 전용 모드로, 쓰지 않는 아이템이 EMI 목록에 뜨지 않게 정리합니다.",
+  "add": "이제 EMI 목록에서 쓰지 않는 아이템이 빠집니다.",
+  "del": "이제 EMI 목록에 쓰지 않는 아이템도 다시 보입니다.",
+  "lib": false
+ },
+ "makujannu-emi-exclusion-1.0.0": {
+  "name": "Maku Jannu EMI Exclusion Fix",
+  "does": "잔누 서버 전용 모드로, 쓰지 않는 아이템이 EMI 목록에 뜨지 않게 정리합니다.",
+  "add": "이제 EMI 목록에서 쓰지 않는 아이템이 빠집니다.",
+  "del": "이제 EMI 목록에 쓰지 않는 아이템도 다시 보입니다.",
+  "lib": false
+ },
+ "makujannu-endermanoverhaul-flashscreen-fix": {
+  "name": "Maku Jannu EndermanOverhaul Flash Screen Fix",
+  "does": "잔누 서버 전용 모드로, Enderman Overhaul 엔더맨 때문에 화면이 번쩍이던 문제를 고칩니다.",
+  "add": "이제 엔더맨을 만나도 화면이 번쩍이지 않습니다.",
+  "del": "이제 엔더맨을 만나면 화면이 번쩍일 수 있습니다.",
+  "lib": false
+ },
+ "makujannu-endermanoverhaul-flashscreen-fix-1.0.0": {
+  "name": "Maku Jannu EndermanOverhaul Flash Screen Fix",
+  "does": "잔누 서버 전용 모드로, Enderman Overhaul 엔더맨 때문에 화면이 번쩍이던 문제를 고칩니다.",
+  "add": "이제 엔더맨을 만나도 화면이 번쩍이지 않습니다.",
+  "del": "이제 엔더맨을 만나면 화면이 번쩍일 수 있습니다.",
+  "lib": false
+ },
+ "makujannu-entity-override": {
+  "name": "Maku Jannu Entity Stat Override",
+  "does": "잔누 서버 전용 모드로, 일부 생물의 체력과 공격력을 서버에 맞게 조정합니다.",
+  "add": "이제 일부 생물의 체력과 공격력이 잔누 서버에 맞게 바뀝니다.",
+  "del": "이제 생물의 체력과 공격력이 원래 값으로 돌아갑니다.",
+  "lib": false
+ },
+ "makujannu-entity-override-1.0.1": {
+  "name": "Maku Jannu Entity Stat Override",
+  "does": "잔누 서버 전용 모드로, 일부 생물의 체력과 공격력을 서버에 맞게 조정합니다.",
+  "add": "이제 일부 생물의 체력과 공격력이 잔누 서버에 맞게 바뀝니다.",
+  "del": "이제 생물의 체력과 공격력이 원래 값으로 돌아갑니다.",
+  "lib": false
+ },
  "makujannu-hud": {
   "name": "Maku Jannu Dungeon Level HUD",
   "does": "지금 있는 던전의 난이도 단계를 화면에 보여 줍니다.",
@@ -1497,6 +1742,146 @@
   "del": "이제 화면에 던전 난이도 단계가 보이지 않습니다.",
   "lib": false
  },
+ "makujannu-hydra-waterbreathing": {
+  "name": "Maku Jannu Hydra Water Breathing",
+  "does": "잔누 서버 전용 모드로, 히드라가 물속에서 숨이 막히지 않게 합니다.",
+  "add": "이제 히드라가 물속에서도 숨이 막히지 않습니다.",
+  "del": "이제 히드라가 물속에서 숨이 막힐 수 있습니다.",
+  "lib": false
+ },
+ "makujannu-hydra-waterbreathing-1.0.0": {
+  "name": "Maku Jannu Hydra Water Breathing",
+  "does": "잔누 서버 전용 모드로, 히드라가 물속에서 숨이 막히지 않게 합니다.",
+  "add": "이제 히드라가 물속에서도 숨이 막히지 않습니다.",
+  "del": "이제 히드라가 물속에서 숨이 막힐 수 있습니다.",
+  "lib": false
+ },
+ "makujannu-kaleidoscope-fd-letsdo-tags": {
+  "name": "Maku Jannu Kaleidoscope/FarmersDelight/Let's Do Tag Bridge",
+  "does": "잔누 서버 전용 모드로, Kaleidoscope·Farmer's Delight·Let's Do 요리 재료를 서로 같은 재료로 알아보게 맞춥니다.",
+  "add": "",
+  "del": "",
+  "lib": true
+ },
+ "makujannu-kaleidoscope-fd-letsdo-tags-1.0.0": {
+  "name": "Maku Jannu Kaleidoscope/FarmersDelight/Let's Do Tag Bridge",
+  "does": "잔누 서버 전용 모드로, Kaleidoscope·Farmer's Delight·Let's Do 요리 재료를 서로 같은 재료로 알아보게 맞춥니다.",
+  "add": "",
+  "del": "",
+  "lib": true
+ },
+ "makujannu-mob-equip-by-level": {
+  "name": "Maku Jannu Mob Equipment By Level",
+  "does": "잔누 서버 전용 모드로, 몹의 레벨에 따라 들고 나오는 장비가 달라집니다.",
+  "add": "이제 레벨이 높은 몹일수록 더 좋은 장비를 들고 나옵니다.",
+  "del": "이제 몹의 장비가 레벨과 상관없이 정해집니다.",
+  "lib": false
+ },
+ "makujannu-mob-equip-by-level-1.0.1": {
+  "name": "Maku Jannu Mob Equipment By Level",
+  "does": "잔누 서버 전용 모드로, 몹의 레벨에 따라 들고 나오는 장비가 달라집니다.",
+  "add": "이제 레벨이 높은 몹일수록 더 좋은 장비를 들고 나옵니다.",
+  "del": "이제 몹의 장비가 레벨과 상관없이 정해집니다.",
+  "lib": false
+ },
+ "makujannu-mobz-crossbow-fix": {
+  "name": "Maku Jannu MobZ Crossbow Pose Fix",
+  "does": "잔누 서버 전용 모드로, MobZ 몹이 쇠뇌를 드는 자세가 어색하던 문제를 고칩니다.",
+  "add": "이제 MobZ 몹이 쇠뇌를 제대로 들고 나옵니다.",
+  "del": "이제 MobZ 몹의 쇠뇌 자세가 다시 어색해질 수 있습니다.",
+  "lib": false
+ },
+ "makujannu-mobz-crossbow-fix-1.0.0": {
+  "name": "Maku Jannu MobZ Crossbow Pose Fix",
+  "does": "잔누 서버 전용 모드로, MobZ 몹이 쇠뇌를 드는 자세가 어색하던 문제를 고칩니다.",
+  "add": "이제 MobZ 몹이 쇠뇌를 제대로 들고 나옵니다.",
+  "del": "이제 MobZ 몹의 쇠뇌 자세가 다시 어색해질 수 있습니다.",
+  "lib": false
+ },
+ "makujannu-nether-structure-names": {
+  "name": "Maku Jannu Nether Structure Names",
+  "does": "잔누 서버 전용 모드로, 네더 구조물 이름을 한국어로 보여 줍니다.",
+  "add": "이제 네더 구조물 이름이 한국어로 보입니다.",
+  "del": "이제 네더 구조물 이름이 영어로 보일 수 있습니다.",
+  "lib": false
+ },
+ "makujannu-nether-structure-names-1.0.0": {
+  "name": "Maku Jannu Nether Structure Names",
+  "does": "잔누 서버 전용 모드로, 네더 구조물 이름을 한국어로 보여 줍니다.",
+  "add": "이제 네더 구조물 이름이 한국어로 보입니다.",
+  "del": "이제 네더 구조물 이름이 영어로 보일 수 있습니다.",
+  "lib": false
+ },
+ "makujannu-overseer-bgm": {
+  "name": "Maku Jannu Overseer Boss BGM",
+  "does": "잔누 서버 전용 모드로, 감시자 보스와 싸울 때 전투 음악이 나옵니다.",
+  "add": "이제 감시자 보스전에서 전투 음악이 나옵니다.",
+  "del": "이제 감시자 보스전에서 음악이 나오지 않습니다.",
+  "lib": false
+ },
+ "makujannu-overseer-bgm-1.0.0": {
+  "name": "Maku Jannu Overseer Boss BGM",
+  "does": "잔누 서버 전용 모드로, 감시자 보스와 싸울 때 전투 음악이 나옵니다.",
+  "add": "이제 감시자 보스전에서 전투 음악이 나옵니다.",
+  "del": "이제 감시자 보스전에서 음악이 나오지 않습니다.",
+  "lib": false
+ },
+ "makujannu-overseerboss": {
+  "name": "Maku Jannu Overseer Boss Patterns",
+  "does": "잔누 서버 전용 모드로, 감시자 보스의 공격 방식을 새로 짭니다.",
+  "add": "이제 감시자 보스가 새로운 방식으로 공격합니다.",
+  "del": "이제 감시자 보스가 원래 방식으로 싸웁니다.",
+  "lib": false
+ },
+ "makujannu-overseerboss-1.0.0": {
+  "name": "Maku Jannu Overseer Boss Patterns",
+  "does": "잔누 서버 전용 모드로, 감시자 보스의 공격 방식을 새로 짭니다.",
+  "add": "이제 감시자 보스가 새로운 방식으로 공격합니다.",
+  "del": "이제 감시자 보스가 원래 방식으로 싸웁니다.",
+  "lib": false
+ },
+ "makujannu-powerlevel-chance": {
+  "name": "Maku Jannu Power Level Chance",
+  "does": "잔누 서버 전용 모드로, 장비에 붙는 파워 레벨이 나오는 확률을 조정합니다.",
+  "add": "이제 장비의 파워 레벨 확률이 잔누 서버에 맞게 바뀝니다.",
+  "del": "이제 장비의 파워 레벨 확률이 원래대로 돌아갑니다.",
+  "lib": false
+ },
+ "makujannu-powerlevel-chance-1.0.7": {
+  "name": "Maku Jannu Power Level Chance",
+  "does": "잔누 서버 전용 모드로, 장비에 붙는 파워 레벨이 나오는 확률을 조정합니다.",
+  "add": "이제 장비의 파워 레벨 확률이 잔누 서버에 맞게 바뀝니다.",
+  "del": "이제 장비의 파워 레벨 확률이 원래대로 돌아갑니다.",
+  "lib": false
+ },
+ "makujannu-simplytooltips-powerlevel-fix": {
+  "name": "Maku Jannu Simply Tooltips Power Level Compat",
+  "does": "잔누 서버 전용 모드로, Simply Tooltips 설명창에 파워 레벨이 제대로 보이게 고칩니다.",
+  "add": "이제 아이템 설명창에 파워 레벨이 제대로 보입니다.",
+  "del": "이제 아이템 설명창에 파워 레벨이 보이지 않을 수 있습니다.",
+  "lib": false
+ },
+ "makujannu-simplytooltips-powerlevel-fix-1.0.1": {
+  "name": "Maku Jannu Simply Tooltips Power Level Compat",
+  "does": "잔누 서버 전용 모드로, Simply Tooltips 설명창에 파워 레벨이 제대로 보이게 고칩니다.",
+  "add": "이제 아이템 설명창에 파워 레벨이 제대로 보입니다.",
+  "del": "이제 아이템 설명창에 파워 레벨이 보이지 않을 수 있습니다.",
+  "lib": false
+ },
+ "makujannu-spawner-hardness": {
+  "name": "Maku Jannu Spawner Hardness",
+  "does": "잔누 서버 전용 모드로, 몬스터 생성기를 부수기 더 어렵게 합니다.",
+  "add": "이제 몬스터 생성기가 더 단단해집니다.",
+  "del": "이제 몬스터 생성기를 원래처럼 부술 수 있습니다.",
+  "lib": false
+ },
+ "makujannu-spawner-hardness-1.0.0": {
+  "name": "Maku Jannu Spawner Hardness",
+  "does": "잔누 서버 전용 모드로, 몬스터 생성기를 부수기 더 어렵게 합니다.",
+  "add": "이제 몬스터 생성기가 더 단단해집니다.",
+  "del": "이제 몬스터 생성기를 원래처럼 부술 수 있습니다.",
+  "lib": false
+ },
  "makujannu-statoverride": {
   "name": "Maku Jannu Stat Override",
   "does": "몇몇 무기와 방어구의 공격력·방어력 수치를 서버에 맞게 조정합니다.",
@@ -1509,6 +1894,62 @@
   "does": "몇몇 무기와 방어구의 공격력·방어력 수치를 서버에 맞게 조정합니다.",
   "add": "이제 몇몇 장비의 수치가 서버 기준으로 맞춰집니다.",
   "del": "이제 장비 수치가 모드 원래 값으로 돌아갑니다.",
+  "lib": false
+ },
+ "makujannu-stoutheart-fix": {
+  "name": "Maku Jannu Stoutheart Icon Fix",
+  "does": "잔누 서버 전용 모드로, 스타우트하트 효과 아이콘이 깨져 보이던 문제를 고칩니다.",
+  "add": "이제 스타우트하트 효과 아이콘이 제대로 보입니다.",
+  "del": "이제 스타우트하트 효과 아이콘이 깨져 보일 수 있습니다.",
+  "lib": false
+ },
+ "makujannu-stoutheart-fix-1.0.0": {
+  "name": "Maku Jannu Stoutheart Icon Fix",
+  "does": "잔누 서버 전용 모드로, 스타우트하트 효과 아이콘이 깨져 보이던 문제를 고칩니다.",
+  "add": "이제 스타우트하트 효과 아이콘이 제대로 보입니다.",
+  "del": "이제 스타우트하트 효과 아이콘이 깨져 보일 수 있습니다.",
+  "lib": false
+ },
+ "makujannu-trashbag-fix": {
+  "name": "Maku Jannu Trash Bag Tier1 Fix",
+  "does": "잔누 서버 전용 모드로, 1단계 쓰레기 봉투가 제대로 작동하지 않던 문제를 고칩니다.",
+  "add": "이제 1단계 쓰레기 봉투가 제대로 작동합니다.",
+  "del": "이제 1단계 쓰레기 봉투가 다시 제대로 작동하지 않을 수 있습니다.",
+  "lib": false
+ },
+ "makujannu-trashbag-fix-1.0.0": {
+  "name": "Maku Jannu Trash Bag Tier1 Fix",
+  "does": "잔누 서버 전용 모드로, 1단계 쓰레기 봉투가 제대로 작동하지 않던 문제를 고칩니다.",
+  "add": "이제 1단계 쓰레기 봉투가 제대로 작동합니다.",
+  "del": "이제 1단계 쓰레기 봉투가 다시 제대로 작동하지 않을 수 있습니다.",
+  "lib": false
+ },
+ "makujannu-warden-variants": {
+  "name": "Maku Jannu Warden Variants",
+  "does": "잔누 서버 전용 모드로, 생김새와 능력이 다른 워든이 생깁니다.",
+  "add": "이제 여러 종류의 워든을 만날 수 있습니다.",
+  "del": "이제 워든이 한 종류로만 나옵니다.",
+  "lib": false
+ },
+ "makujannu-warden-variants-1.0.0": {
+  "name": "Maku Jannu Warden Variants",
+  "does": "잔누 서버 전용 모드로, 생김새와 능력이 다른 워든이 생깁니다.",
+  "add": "이제 여러 종류의 워든을 만날 수 있습니다.",
+  "del": "이제 워든이 한 종류로만 나옵니다.",
+  "lib": false
+ },
+ "makujannu-zone-priority-fix": {
+  "name": "Maku Jannu Zone Priority Fix",
+  "does": "잔누 서버 전용 모드로, 구역 설정이 겹칠 때 어느 쪽을 따를지 바로잡습니다.",
+  "add": "이제 겹친 구역에서 규칙이 올바르게 적용됩니다.",
+  "del": "이제 겹친 구역에서 규칙이 엉뚱하게 적용될 수 있습니다.",
+  "lib": false
+ },
+ "makujannu-zone-priority-fix-1.0.0": {
+  "name": "Maku Jannu Zone Priority Fix",
+  "does": "잔누 서버 전용 모드로, 구역 설정이 겹칠 때 어느 쪽을 따를지 바로잡습니다.",
+  "add": "이제 겹친 구역에서 규칙이 올바르게 적용됩니다.",
+  "del": "이제 겹친 구역에서 규칙이 엉뚱하게 적용될 수 있습니다.",
   "lib": false
  },
  "map-tooltip": {
@@ -1616,6 +2057,20 @@
   "del": "이제 네더에 Moog's 구조물이 생기지 않습니다.",
   "lib": false
  },
+ "mobz": {
+  "name": "MobZ",
+  "does": "새로운 몬스터와 생물이 여럿 생깁니다.",
+  "add": "이제 월드에서 MobZ의 새 몬스터를 만날 수 있습니다.",
+  "del": "이제 MobZ 몬스터가 나오지 않습니다.",
+  "lib": false
+ },
+ "mobz-4.3.2-fabric": {
+  "name": "MobZ",
+  "does": "새로운 몬스터와 생물이 여럿 생깁니다.",
+  "add": "이제 월드에서 MobZ의 새 몬스터를 만날 수 있습니다.",
+  "del": "이제 MobZ 몬스터가 나오지 않습니다.",
+  "lib": false
+ },
  "mod-loading-screen": {
   "name": "Mod Loading Screen",
   "does": "게임을 켤 때 모드 로딩 진행 상황을 보여 줍니다.",
@@ -1654,6 +2109,13 @@
  "moogs-structure-lib": {
   "name": "Moog's Structure Lib (moogs_structures)",
   "does": "Moog's 구조물 모드들이 쓰는 기반 모드입니다.",
+  "add": "",
+  "del": "",
+  "lib": true
+ },
+ "moonlight": {
+  "name": "Moonlight Lib",
+  "does": "Supplementaries 같은 여러 모드가 쓰는 기반 모드입니다.",
   "add": "",
   "del": "",
   "lib": true
@@ -1712,6 +2174,13 @@
   "does": "보이지 않는 면을 더 많이 빼고 그려서 프레임을 올립니다.",
   "add": "이제 보이지 않는 부분을 덜 그려서 게임이 더 부드럽습니다.",
   "del": "이제 MoreCulling의 화면 최적화가 빠집니다.",
+  "lib": false
+ },
+ "mots": {
+  "name": "Myths of The Sea",
+  "does": "리바이어선·크라켄 같은 바다 속 신화 생물이 생깁니다.",
+  "add": "이제 바다에서 신화 속 생물을 만날 수 있습니다.",
+  "del": "이제 Myths of The Sea 바다 생물이 나오지 않습니다.",
   "lib": false
  },
  "mouse-tweaks": {
@@ -1812,6 +2281,13 @@
   "del": "이제 3인칭에서 추가 동작이 보이지 않습니다.",
   "lib": false
  },
+ "nullscape": {
+  "name": "Nullscape",
+  "does": "엔드 지형을 기이하고 낯선 모양으로 바꾸고 새 생물 군계를 더합니다.",
+  "add": "이제 엔드 지형이 낯설고 기이한 모습으로 생깁니다.",
+  "del": "이제 엔드 지형이 원래 모습으로 생깁니다.",
+  "lib": false
+ },
  "nyfs-spiders": {
   "name": "Nyf's Spiders",
   "does": "거미가 벽과 천장을 진짜 거미처럼 기어다니게 합니다.",
@@ -1857,6 +2333,20 @@
  "owo-lib": {
   "name": "oωo (owo-lib)",
   "does": "여러 모드의 화면과 설정에 쓰이는 기반 모드입니다.",
+  "add": "",
+  "del": "",
+  "lib": true
+ },
+ "packetfixer": {
+  "name": "Packet Fixer",
+  "does": "데이터가 많은 아이템 때문에 접속이 끊기는 문제를 막아 주는 기반 모드입니다.",
+  "add": "",
+  "del": "",
+  "lib": true
+ },
+ "packetfixer-3.3.1-1.20.5-1.21.X-merged": {
+  "name": "Packet Fixer",
+  "does": "데이터가 많은 아이템 때문에 접속이 끊기는 문제를 막아 주는 기반 모드입니다.",
   "add": "",
   "del": "",
   "lib": true
@@ -2155,6 +2645,20 @@
   "del": "이제 Sleepy Hollows의 지역과 보스, 갑옷이 나오지 않습니다.",
   "lib": false
  },
+ "smallships": {
+  "name": "Small Ships",
+  "does": "돛을 단 작은 배를 만들어 탈 수 있고, 대포도 달 수 있습니다.",
+  "add": "이제 돛단배를 만들어 바다를 다닐 수 있습니다.",
+  "del": "이제 Small Ships 배가 사라집니다.",
+  "lib": false
+ },
+ "smallships-fabric-1.21.1-2.0.0-b2.1": {
+  "name": "Small Ships",
+  "does": "돛을 단 작은 배를 만들어 탈 수 있고, 대포도 달 수 있습니다.",
+  "add": "이제 돛단배를 만들어 바다를 다닐 수 있습니다.",
+  "del": "이제 Small Ships 배가 사라집니다.",
+  "lib": false
+ },
  "smart-tooltip-scroll": {
   "name": "Smart Tooltip Scroll",
   "does": "너무 긴 아이템 설명 창을 줄이거나 스크롤해서 볼 수 있게 합니다.",
@@ -2267,12 +2771,33 @@
   "del": "이제 거미가 원래 모습과 움직임으로 돌아갑니다.",
   "lib": false
  },
+ "spuds-shops": {
+  "name": "Spud's Shops",
+  "does": "아이템을 진열해 두고 다른 플레이어와 사고팔 수 있는 상점 블록이 생깁니다.",
+  "add": "이제 상점 블록을 놓고 다른 플레이어와 거래할 수 있습니다.",
+  "del": "이제 Spud's Shops 상점 블록이 사라집니다.",
+  "lib": false
+ },
  "starter-kit": {
   "name": "Starter Kit",
   "does": "처음 접속한 플레이어에게 시작 장비와 아이템을 줍니다.",
   "add": "이제 처음 들어오면 시작 장비를 받습니다.",
   "del": "이제 처음 들어와도 시작 장비를 받지 않습니다.",
   "lib": false
+ },
+ "stattweaks": {
+  "name": "StatTweaks",
+  "does": "무기와 갑옷의 공격력·내구도 같은 능력치를 서버에 맞게 조정하는 설정용 모드입니다.",
+  "add": "",
+  "del": "",
+  "lib": true
+ },
+ "stattweaks-fabric-v2.0.0": {
+  "name": "StatTweaks",
+  "does": "무기와 갑옷의 공격력·내구도 같은 능력치를 서버에 맞게 조정하는 설정용 모드입니다.",
+  "add": "",
+  "del": "",
+  "lib": true
  },
  "status-effect-bars": {
   "name": "Status Effect Bars",
@@ -2386,6 +2911,20 @@
   "del": "이제 Towns and Towers 구조물이 새로 생기지 않습니다.",
   "lib": false
  },
+ "trial_guardians": {
+  "name": "Trial Guardians",
+  "does": "시련의 회랑에 새로운 수호자 몹이 생깁니다.",
+  "add": "이제 시련의 회랑에서 새로운 수호자를 만날 수 있습니다.",
+  "del": "이제 Trial Guardians 수호자가 나오지 않습니다.",
+  "lib": false
+ },
+ "trial_guardians-fabric-2.0.0+1.21.1": {
+  "name": "Trial Guardians",
+  "does": "시련의 회랑에 새로운 수호자 몹이 생깁니다.",
+  "add": "이제 시련의 회랑에서 새로운 수호자를 만날 수 있습니다.",
+  "del": "이제 Trial Guardians 수호자가 나오지 않습니다.",
+  "lib": false
+ },
  "trimmable-tools": {
   "name": "Trimmable Tools",
   "does": "갑옷처럼 도구와 무기에도 장식을 입힐 수 있습니다.",
@@ -2484,11 +3023,25 @@
   "del": "이제 주민 거래가 원래 목록으로 돌아갑니다.",
   "lib": false
  },
+ "visiting-villagers": {
+  "name": "Visiting Villagers",
+  "does": "마을에 다른 곳에서 온 방문객 주민이 찾아오고 새 거래가 생깁니다.",
+  "add": "이제 마을에 방문객 주민이 찾아와 새 물건을 거래합니다.",
+  "del": "이제 방문객 주민이 찾아오지 않습니다.",
+  "lib": false
+ },
  "visual-workbench": {
   "name": "Visual Workbench",
   "does": "제작대에 올린 아이템이 제작대 위에 그대로 보입니다.",
   "add": "이제 제작대 위에 올려 둔 아이템이 보입니다.",
   "del": "이제 제작대 위에 아이템이 보이지 않습니다.",
+  "lib": false
+ },
+ "voidz": {
+  "name": "VoidZ",
+  "does": "AdventureZ에 새 보스를 더하는 추가 모드입니다.",
+  "add": "이제 VoidZ의 새 보스를 만날 수 있습니다.",
+  "del": "이제 VoidZ 보스가 나오지 않습니다.",
   "lib": false
  },
  "what-are-they-up-to": {
@@ -2510,6 +3063,27 @@
   "does": "받은 채팅마다 앞에 [시:분:초] 시간을 붙여 줍니다.",
   "add": "이제 채팅마다 받은 시간이 함께 보입니다.",
   "del": "이제 채팅에 받은 시간이 보이지 않습니다.",
+  "lib": false
+ },
+ "wither-spawn-animation": {
+  "name": "Wither Spawn Animation",
+  "does": "위더를 소환하면 깨어나는 연출이 나옵니다.",
+  "add": "이제 위더를 소환할 때 깨어나는 연출이 나옵니다.",
+  "del": "이제 위더가 연출 없이 바로 나타납니다.",
+  "lib": false
+ },
+ "wither-spawn-animation-FABRIC-1.21.1-1.0.0": {
+  "name": "Wither Spawn Animation",
+  "does": "위더를 소환하면 깨어나는 연출이 나옵니다.",
+  "add": "이제 위더를 소환할 때 깨어나는 연출이 나옵니다.",
+  "del": "이제 위더가 연출 없이 바로 나타납니다.",
+  "lib": false
+ },
+ "witherswrath": {
+  "name": "Wither's Wrath",
+  "does": "위더와의 전투를 새 공격과 단계로 더 어렵게 바꿉니다.",
+  "add": "이제 위더가 새로운 공격으로 더 거세게 싸웁니다.",
+  "del": "이제 위더 전투가 원래대로 돌아갑니다.",
   "lib": false
  },
  "wizard-mobs": {

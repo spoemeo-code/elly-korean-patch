@@ -1,6 +1,6 @@
 {
-    "version":  32,
-    "signed_at":  "2026-10-02T11:06:24+09:00",
+    "version":  33,
+    "signed_at":  "2026-11-16T14:35:51+09:00",
     "files":  {
                   "bot-endpoint.txt":  {
                                            "sha256":  "0210792b26a8ad44de9ea4efbf0ebf1043d0eac09359d4268061faee3f8bc471",
@@ -19,14 +19,14 @@
                                         "size":  170604
                                     },
                   "Elly-Korean-Patch.zip":  {
-                                                "sha256":  "ad2533fe43db58b273b8baaa6a75b15e796b0012780cb952871311fd5d7b8ba4",
-                                                "size":  2285625,
-                                                "sha1":  "197fa19475a25942ef9d0ffcd38504a8320b3cc9"
+                                                "sha256":  "cd04d10f7feed858b2201c4b1dcc07f268895151a4fbe93186fc2d9de92aab14",
+                                                "size":  2286943,
+                                                "sha1":  "dcabf514b5ef4809e30ba583b1775f9d4cac11d7"
                                             },
                   "Elly-Korean-Patch-NoFont.zip":  {
-                                                       "sha256":  "c7c55ca1a153d2c0f143ddc2c94960e1f2e423ba784b424d1bb987cf8a9200a3",
-                                                       "size":  1522641,
-                                                       "sha1":  "c62d05ca01cf145c65cee9f13564abb0ebab1bf0"
+                                                       "sha256":  "6c49206ed4ef202ccf9e9af6930364e4b9a4473c0d1963829a5a0a9a4adb0912",
+                                                       "size":  1523959,
+                                                       "sha1":  "d5256a84bf6c7f0137dd3fb541512b14cc45fde0"
                                                    },
                   "gui.ps1":  {
                                   "sha256":  "bf31a2be70ce76d5d3ba61d6b923e6050edf52d2a69a08d46870d9934498e56b",
@@ -53,8 +53,8 @@
                                             "size":  14712
                                         },
                   "jannu-mod-desc.json":  {
-                                              "sha256":  "4e0700d4dea2b374939b5753e18f2a7324aeebb4e5700671240f8b22e8b334d5",
-                                              "size":  108633
+                                              "sha256":  "c303b74779566ecc6008cb87740fe20cb1a1976e7426c437903c63ebd65785ac",
+                                              "size":  135084
                                           },
                   "loader.ps1":  {
                                      "sha256":  "114e3e9538c9abf276b1890be264a97f965a89b9bae832aa0fee565e2a631fd3",
@@ -63,14 +63,14 @@
               },
     "jannu":  {
                   "repo":  "JannuH2/Jannu-maku-dudutown",
-                  "commit":  "e5f48afde1ffd93cf8e9e97e60069ba9873ad98b",
-                  "released_at":  "2026-10-02T11:06:24+09:00",
-                  "message":  "Force TLS 1.2 in mod-sync.ps1/update.bat to fix \"can\u0027t reach repository\" failures",
-                  "committed_at":  "2026-09-30T13:20:23Z",
+                  "commit":  "60b006d67f73c599027658e019782c367308a198",
+                  "released_at":  "2026-11-16T14:35:51+09:00",
+                  "message":  "Update lets-do-bakery-farm-charm-compat to 2.1.7 (repo was behind the already-updated client)",
+                  "committed_at":  "2026-10-23T08:51:56Z",
                   "files":  {
                                 "mod-sync.ps1":  {
-                                                     "sha256":  "e8f43c3202a90b8b7b577efe977fb41ab54417e7a429f09c2623c08e1ce65a66",
-                                                     "size":  25885
+                                                     "sha256":  "ce94cfb4443bc665f9c9ec8926bfb540000321be82efda6a3487cd1086fcda1a",
+                                                     "size":  29463
                                                  },
                                 "update.bat":  {
                                                    "sha256":  "4204654a2460f8a4b195b55d1464e20d54eb15378e098d214a8ac184e37cb9c7",
