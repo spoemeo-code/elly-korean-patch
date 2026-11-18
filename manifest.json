@@ -1,6 +1,6 @@
 {
-    "version":  33,
-    "signed_at":  "2026-11-16T14:35:51+09:00",
+    "version":  34,
+    "signed_at":  "2026-11-19T03:45:40+09:00",
     "files":  {
                   "bot-endpoint.txt":  {
                                            "sha256":  "0210792b26a8ad44de9ea4efbf0ebf1043d0eac09359d4268061faee3f8bc471",
@@ -19,14 +19,14 @@
                                         "size":  170604
                                     },
                   "Elly-Korean-Patch.zip":  {
-                                                "sha256":  "cd04d10f7feed858b2201c4b1dcc07f268895151a4fbe93186fc2d9de92aab14",
-                                                "size":  2286943,
-                                                "sha1":  "dcabf514b5ef4809e30ba583b1775f9d4cac11d7"
+                                                "sha256":  "4f1a12d0b7125dcc7da9209da67162ad3104d5af3ed2e60c4156f5da81c8649c",
+                                                "size":  1991225,
+                                                "sha1":  "411a2424d9ccc1473c8ef71876afdbe251003fe9"
                                             },
                   "Elly-Korean-Patch-NoFont.zip":  {
-                                                       "sha256":  "6c49206ed4ef202ccf9e9af6930364e4b9a4473c0d1963829a5a0a9a4adb0912",
-                                                       "size":  1523959,
-                                                       "sha1":  "d5256a84bf6c7f0137dd3fb541512b14cc45fde0"
+                                                       "sha256":  "941ce55d45f8361aacd0218fbf431d1ce960370ffb68cbb92c9d6316563dc4c7",
+                                                       "size":  1228241,
+                                                       "sha1":  "2d6abe83bd58b5f0a6fcdff3981795a8a38de24f"
                                                    },
                   "gui.ps1":  {
                                   "sha256":  "bf31a2be70ce76d5d3ba61d6b923e6050edf52d2a69a08d46870d9934498e56b",
@@ -64,7 +64,7 @@
     "jannu":  {
                   "repo":  "JannuH2/Jannu-maku-dudutown",
                   "commit":  "60b006d67f73c599027658e019782c367308a198",
-                  "released_at":  "2026-11-16T14:35:51+09:00",
+                  "released_at":  "2026-11-19T03:45:40+09:00",
                   "message":  "Update lets-do-bakery-farm-charm-compat to 2.1.7 (repo was behind the already-updated client)",
                   "committed_at":  "2026-10-23T08:51:56Z",
                   "files":  {
