@@ -95,6 +95,119 @@ function Rel-Verify([byte[]]$bytes, [string]$sigB64) {
     return $rsa.VerifyData($bytes, "SHA256", [Convert]::FromBase64String($sigB64.Trim()))
   } finally { $rsa.Dispose() }
 }
+# ── 깃허브 우회 길 (2026-11) ──
+# PC방 같은 곳은 raw.githubusercontent.com 을 막고 github.io 는 열어 두기도 한다.
+# raw 를 짧게(4초) 기다려 보고 안 되면 같은 파일을 깃허브 페이지(github.io) 거울에서 받는다.
+# 거울에서 받은 파일은 반드시 확인(해시·서명)을 거친다. 확인할 값이 없는 파일은 거울에서 받지 않는다.
+$MirrorRoots = @{
+  "spoemeo-code/elly-korean-patch"    = "https://spoemeo-code.github.io/elly-korean-patch"   # 2026-11-16 아직 404(페이지 꺼짐). 켜지면 그대로 쓰인다
+  "spoemeo-code/elly-modpack-packwiz" = "https://spoemeo-code.github.io/elly-modpack-packwiz"
+  "JannuH2/Jannu-maku-dudutown"       = "https://jannuh2.github.io/Jannu-maku-dudutown"
+}
+$RawWaitMs = 4000
+$script:RawDownAt = $null
+# raw 주소를 거울 주소로 바꾼다. refs/heads/main · main · 커밋 어느 것이든 거울은 main 을 보여 준다(그래서 확인이 꼭 필요하다).
+function Get-MirrorUrl([string]$url) {
+  $m = [regex]::Match([string]$url, '^https://raw\.githubusercontent\.com/([^/]+)/([^/?#]+)/(?:refs/heads/[^/]+|[^/]+)/(.+)$')
+  if (-not $m.Success) { return $null }
+  $root = $MirrorRoots[$m.Groups[1].Value + "/" + $m.Groups[2].Value]
+  if (-not $root) { return $null }
+  return ($root + "/" + $m.Groups[3].Value)
+}
+# 받기. 응답 머리가 waitMs 안에 오지 않으면 끊는다. 받는 동안에도 창이 살아 있게 한다.
+function Fetch-Quick([string]$url, [string]$dest, [int]$waitMs) {
+  $rq = [System.Net.WebRequest]::Create($url)
+  if ($rq -is [System.Net.HttpWebRequest]) { $rq.UserAgent = "elly-helper"; $rq.Headers.Add("Cache-Control", "no-cache"); $rq.ReadWriteTimeout = 30000 }
+  $ar = $rq.BeginGetResponse($null, $null)
+  $sw = [Diagnostics.Stopwatch]::StartNew()
+  while (-not $ar.IsCompleted) {
+    if ($sw.ElapsedMilliseconds -gt $waitMs) {
+      try { $rq.Abort() } catch { }
+      throw (New-Object System.Net.WebException(("응답이 없습니다 (" + $waitMs + "ms)"), [System.Net.WebExceptionStatus]::Timeout))
+    }
+    Start-Sleep -Milliseconds 30
+    [System.Windows.Forms.Application]::DoEvents()
+  }
+  $rs = $null
+  try { $rs = $rq.EndGetResponse($ar) } catch {
+    $e = $_.Exception; while ($e.InnerException -and -not ($e -is [System.Net.WebException])) { $e = $e.InnerException }
+    throw $e
+  }
+  $ok = $false
+  try {
+    $in = $rs.GetResponseStream(); $out = [IO.File]::Create($dest)
+    try {
+      $buf = New-Object byte[] 65536
+      while (($n = $in.Read($buf, 0, $buf.Length)) -gt 0) { $out.Write($buf, 0, $n); [System.Windows.Forms.Application]::DoEvents() }
+      $ok = $true
+    } finally { $out.Dispose(); $in.Dispose() }
+  } finally {
+    $rs.Close()
+    if (-not $ok) { try { [IO.File]::Delete($dest) } catch { } }
+  }
+}
+# 길이 막힌 것(이름 못 찾음·연결 끊김·시간 초과·보안 연결 실패·403/451)인지. 404 같은 "파일 없음"은 막힌 것이 아니다.
+function Test-RouteBlocked($ex) {
+  while ($ex -and -not ($ex -is [System.Net.WebException]) -and $ex.InnerException) { $ex = $ex.InnerException }
+  if (-not ($ex -is [System.Net.WebException])) { return $false }
+  if ($ex.Status -eq [System.Net.WebExceptionStatus]::ProtocolError) {
+    try { return (@(403, 451, 407) -contains [int]$ex.Response.StatusCode) } catch { return $false }
+  }
+  return $true
+}
+# 받은 파일이 기대한 값과 같은지. spec = @{ Size; Sha256; Sha1; Sha512; Sig(manifest 서명) } — 해시나 서명이 하나는 있어야 참이 된다.
+function Test-Expected([string]$path, $spec) {
+  if (-not $spec -or -not (Test-Path -LiteralPath $path)) { return $false }
+  $checked = $false
+  try {
+    if ($spec.Size -and (Get-Item -LiteralPath $path).Length -ne [long]$spec.Size) { return $false }
+    foreach ($alg in @("SHA256", "SHA1", "SHA512")) {
+      $want = [string]$spec[$alg]
+      if ($want) {
+        if ((Get-FileHash -LiteralPath $path -Algorithm $alg).Hash.ToLower() -ne $want.ToLower()) { return $false }
+        $checked = $true
+      }
+    }
+    if ($spec.Sig) {
+      if (-not (Rel-Verify ([IO.File]::ReadAllBytes($path)) ([string]$spec.Sig))) { return $false }
+      $checked = $true
+    }
+  } catch { return $false }
+  return $checked
+}
+# raw 먼저, 안 되면 거울. expect 가 없으면(확인할 수 없는 파일) 거울을 쓰지 않는다.
+# 돌려주는 값: "raw" 또는 "mirror". 실패하면 "연결:" / "확인:" 로 시작하는 오류를 던진다.
+function Get-Routed([string]$url, [string]$dest, $expect) {
+  $mirror = Get-MirrorUrl $url
+  $rawDown = ($script:RawDownAt -and ([DateTime]::UtcNow - $script:RawDownAt).TotalSeconds -lt 120)
+  if (-not $mirror) { Fetch-Quick $url $dest 30000; return "raw" }
+  if ($rawDown -and -not $expect) { throw "연결: raw.githubusercontent.com 이 막혀 있습니다(확인할 값이 없는 파일이라 거울에서 받지 않습니다)" }
+  $why = "막혀 있음(2분 안에 실패)"
+  if (-not $rawDown) {
+    try {
+      Fetch-Quick $url $dest $RawWaitMs
+      if (-not $expect -or (Test-Expected $dest $expect)) { Log "  [받는 길] raw — $url"; return "raw" }
+      $why = "받은 파일이 확인 값과 다름"
+    } catch {
+      $why = $_.Exception.Message
+      if (Test-RouteBlocked $_.Exception) { $script:RawDownAt = [DateTime]::UtcNow }
+      if (-not $expect) { throw }
+    }
+    try { [IO.File]::Delete($dest) } catch { }
+  }
+  try { Fetch-Quick $mirror $dest 15000 } catch {
+    try { [IO.File]::Delete($dest) } catch { }
+    throw "연결: raw($why) · 거울($($_.Exception.Message))"
+  }
+  if (-not (Test-Expected $dest $expect)) {
+    try { [IO.File]::Delete($dest) } catch { }
+    Log "  [받는 길] 거울 파일이 확인 값과 달라 버림 — $mirror"
+    throw "확인: 거울(github.io)에서 받은 파일이 배포된 것과 달라 쓰지 않았습니다"
+  }
+  Log "  [받는 길] 거울(github.io) — $mirror (raw: $why)"
+  return "mirror"
+}
+# ── 우회 길 끝 ──
 # 받아서 서명과 버전을 확인한 manifest 를 돌려준다. 실패하면 "확인:" 또는 "연결:" 로 시작하는 오류를 던진다.
 function Get-ReleaseManifest {
   $tag = [DateTime]::UtcNow.Ticks
@@ -102,9 +215,19 @@ function Get-ReleaseManifest {
   $ms = "$mj.sig"
   try {
     try {
-      Rel-Fetch "$BASE/manifest.json?v=$tag" $mj
-      Rel-Fetch "$BASE/manifest.sig?v=$tag" $ms
-    } catch { throw "연결: $($_.Exception.Message)" }
+      # 서명을 먼저 받고, manifest 는 그 서명으로 확인되는 것만 받는다(거울로 받을 때도 같다)
+      [void](Get-Routed "$BASE/manifest.sig?v=$tag" $ms $null)
+    } catch {
+      # 서명 파일만으로는 확인할 값이 없어서, raw 가 막혔으면 거울에서 서명·manifest 를 같이 받아 서명으로 확인한다
+      if (-not (Get-MirrorUrl "$BASE/manifest.sig")) { throw "연결: $($_.Exception.Message)" }
+      try {
+        Fetch-Quick (Get-MirrorUrl "$BASE/manifest.sig?v=$tag") $ms 15000
+        Log "  [받는 길] 거울(github.io) — manifest.sig (manifest 서명으로 확인)"
+      } catch { throw "연결: $($_.Exception.Message)" }
+    }
+    try {
+      [void](Get-Routed "$BASE/manifest.json?v=$tag" $mj @{ Sig = [IO.File]::ReadAllText($ms) })
+    } catch { if ("$($_.Exception.Message)" -like "확인:*") { throw "확인: 서명이 맞지 않습니다" }; throw "연결: $($_.Exception.Message)" }
     $bytes = [IO.File]::ReadAllBytes($mj)
     $ok = $false
     try { $ok = Rel-Verify $bytes ([IO.File]::ReadAllText($ms)) } catch { $ok = $false }
@@ -132,7 +255,13 @@ function Get-ReleaseFile($m, [string]$name, [string]$url, [string]$dest) {
   # 배포 직후 raw 캐시(최대 5분)가 옛 파일을 주지 않게, 기대하는 해시로 주소를 바꿔서 받는다
   $sep = if ($url.Contains("?")) { "&" } else { "?" }
   $fresh = $url + $sep + "v=" + ([string]$e.sha256).Substring(0, 12)
-  try { Rel-Fetch $fresh $tmp } catch { throw "연결: $($_.Exception.Message)" }
+  if (Get-MirrorUrl $fresh) {
+    # raw 가 막혀 있으면 거울에서 받는다. 어느 쪽이든 아래에서 크기·해시를 다시 확인한다
+    try { [void](Get-Routed $fresh $tmp @{ Size = $e.size; Sha256 = [string]$e.sha256 }) }
+    catch { Remove-Item -LiteralPath $tmp -ErrorAction SilentlyContinue; if ("$($_.Exception.Message)" -like "확인:*") { throw "확인: $name 이(가) 배포된 파일과 다릅니다" }; throw "$($_.Exception.Message)" }
+  } else {
+    try { Rel-Fetch $fresh $tmp } catch { throw "연결: $($_.Exception.Message)" }
+  }
   if ((Get-Item -LiteralPath $tmp).Length -ne [long]$e.size -or (Rel-Sha256 $tmp) -ne ([string]$e.sha256).ToLower()) {
     Remove-Item -LiteralPath $tmp -ErrorAction SilentlyContinue
     throw "확인: $name 이(가) 배포된 파일과 다릅니다"
@@ -577,7 +706,7 @@ function SetStep($text, $pct) {
 function Say($t) { SetStep $t -1 }
 
 function Set-Busy($on) {
-  foreach ($b in @($btnPatch, $btnNews, $btnRun, $btnWake, $btnMods, $btnOpen, $btnChange, $btnLog, $btnKeys, $btnRestore, $btnAdmin, $btnCost, $btnLogout)) {
+  foreach ($b in @($btnPatch, $btnNews, $btnRun, $btnWake, $btnMods, $btnOpen, $btnChange, $btnLog, $btnKeys, $btnRestore, $btnAdmin, $btnCost, $btnLogout, $btnFixPack, $btnFixMods)) {
     if ($b) { $b.Enabled = -not $on }
   }
   $form.Cursor = if ($on) { [System.Windows.Input.Cursors]::Wait } else { $null }
@@ -587,7 +716,9 @@ function Set-Busy($on) {
 # ── 내려받기 ──────────────────────────────────────────
 # 창이 멈춘 것처럼 보이면 사람들이 강제 종료한다. 받는 동안에도 창이 살아 있도록
 # 비동기로 받아두고 기다리는 동안 창을 계속 그려준다.
-function Get-Web($url, $dest) {
+# raw.githubusercontent.com 주소는 우회 길(Get-Routed)로 받는다. expect(해시)가 있어야 거울을 쓴다.
+function Get-Web($url, $dest, $expect) {
+  if (Get-MirrorUrl $url) { [void](Get-Routed $url $dest $expect); return }
   $wc = New-Object System.Net.WebClient
   $wc.Headers.Add("User-Agent", "elly-helper")
   $wc.Headers.Add("Cache-Control", "no-cache")
@@ -787,11 +918,12 @@ function Install-Patch {
     # 서명 목록에 적힌 해시로 주소를 바꿔 raw 캐시(최대 5분)의 옛 zip 을 피한다
     $pv = ""
     try { $pv = "?v=" + ([string](Get-Rel).files."Elly-Korean-Patch.zip".sha256).Substring(0, 12) } catch { }
-    Get-Web ($PatchUrl + $pv) $tmp
-
     # 서명된 배포 목록의 해시와 같을 때만 넣는다
     $pe = $null
     try { $pe = (Get-Rel).files."Elly-Korean-Patch.zip" } catch { Log "  [배포 목록 확인 실패] $($_.Exception.Message)" }
+    $pexp = $null; if ($pe) { $pexp = @{ Size = $pe.size; Sha256 = [string]$pe.sha256 } }
+    try { Get-Web ($PatchUrl + $pv) $tmp $pexp }
+    catch { if ("$($_.Exception.Message)" -like "확인:*") { Remove-Item $tmp -ErrorAction SilentlyContinue; SetStep "배포되지 않은 한글패치라 받지 않았습니다." 0; Log "한글패치 해시가 배포 목록과 다름(거울)"; return }; throw }
     if (-not $pe -or (Rel-Sha256 $tmp) -ne ([string]$pe.sha256).ToLower()) {
       Remove-Item $tmp -ErrorAction SilentlyContinue
       SetStep "배포되지 않은 한글패치라 받지 않았습니다." 0
@@ -946,17 +1078,21 @@ function Get-PackWanted($refresh) {
     $want = @()
     foreach ($e in Get-ChildItem $modsSrc -File) {
       if ($e.Name -like "*.jar") {
-        $want += [pscustomobject]@{ Key = $e.Name; File = $e.Name; Url = "https://raw.githubusercontent.com/$PackRepo/$($script:packRef)/mods/$($e.Name)" }
+        # 저장소 zip 에 든 jar 의 해시를 들고 있다가, raw 가 막혀 거울에서 받을 때 이 값으로 확인한다
+        $jh = (Get-FileHash -LiteralPath $e.FullName -Algorithm SHA256).Hash.ToLower()
+        $want += [pscustomobject]@{ Key = $e.Name; File = $e.Name; Url = "https://raw.githubusercontent.com/$PackRepo/$($script:packRef)/mods/$($e.Name)"; HashFormat = "sha256"; Hash = $jh }
       } elseif ($e.Name -like "*.pw.toml") {
         $t = Get-Content $e.FullName -Raw -Encoding UTF8
         $fn  = [regex]::Match($t, '(?m)^\s*filename\s*=\s*"(.+)"').Groups[1].Value
         $url = [regex]::Match($t, '(?m)^\s*url\s*=\s*"(.+)"').Groups[1].Value
+        $hf  = [regex]::Match($t, '(?m)^\s*hash-format\s*=\s*"(.+)"').Groups[1].Value
+        $hv  = [regex]::Match($t, '(?m)^\s*hash\s*=\s*"([0-9a-fA-F]+)"').Groups[1].Value
         if (-not $url) {
           $projId = [regex]::Match($t, '(?m)^\s*project-id\s*=\s*(\d+)').Groups[1].Value
           $fileId = [regex]::Match($t, '(?m)^\s*file-id\s*=\s*(\d+)').Groups[1].Value
           if ($projId -and $fileId) { $url = "https://www.curseforge.com/api/v1/mods/$projId/files/$fileId/download" }
         }
-        if ($fn -and $url) { $want += [pscustomobject]@{ Key = $e.Name; File = $fn; Url = $url } }
+        if ($fn -and $url) { $want += [pscustomobject]@{ Key = $e.Name; File = $fn; Url = $url; HashFormat = $hf; Hash = $hv.ToLower() } }
       }
       [System.Windows.Forms.Application]::DoEvents()
     }
@@ -1232,6 +1368,55 @@ function Sync-Loader($target) {
   return $true
 }
 
+# 팩에 적힌 해시를 받기 확인 값으로. (raw 가 막혀 거울에서 받을 때 꼭 필요하다)
+function Get-ModExpect($m) {
+  $f = [string]$m.HashFormat; $h = [string]$m.Hash
+  if ($h -and @("sha256", "sha1", "sha512") -contains $f) { return @{ $f = $h } }
+  return $null
+}
+# 빠진 모드를 받는다(서버 모드 맞추기·모드 점검이 같이 쓴다). 받다 만 파일은 남기지 않는다.
+function Get-MissingMods($modsDir, $missing, $oldMap) {
+  $r = [pscustomobject]@{ Ok = 0; Fail = 0; FailNames = @(); FirstWhy = ""; Cleaned = 0; Got = @() }
+  for ($i = 0; $i -lt $missing.Count; $i++) {
+    $m = $missing[$i]
+    SetStep ("모드를 받고 있습니다 — " + ($i + 1) + " / " + $missing.Count) (20 + ($i / $missing.Count) * 78)
+    $dest = Join-Path $modsDir $m.File
+    $part = "$dest.part"
+    try {
+      # 이름에 대괄호가 들어간 모드(예: "... [Fabric].jar")가 있다. 그냥 두면
+      # PowerShell 이 대괄호를 와일드카드로 읽어서, 다 받아놓고 이름 바꾸는 데서 실패한다.
+      if (Test-Path -LiteralPath $part) { [IO.File]::Delete($part) }
+      Get-Web $m.Url $part (Get-ModExpect $m)
+      # 받다 만 파일을 모드 폴더에 남기면 마크가 안 켜진다. 다 받은 뒤에만 이름을 바꾼다.
+      if ((Get-Item -LiteralPath $part).Length -lt 1000) { throw "파일이 너무 작습니다" }
+      if (Test-Path -LiteralPath $dest) { [IO.File]::Delete($dest) }
+      [IO.File]::Move($part, $dest)
+      $r.Ok++; $r.Got += $m.File
+      # 같은 자리에 있던 옛 버전을 치운다. 직접 깔아두신 모드는 이 목록에 없어 건드리지 않는다.
+      $prev = $oldMap[$m.Key]
+      if ($prev -and $prev -ne $m.File) {
+        $oldPath = Join-Path $modsDir $prev
+        if (Test-Path -LiteralPath $oldPath) { [IO.File]::Delete($oldPath); $r.Cleaned++ }
+      }
+    } catch {
+      if (Test-Path -LiteralPath $part) { [IO.File]::Delete($part) }
+      $r.Fail++
+      $why = $_.Exception.Message
+      # 흔한 이유는 사람 말로 바꿔준다
+      if ($why -match "404|NotFound") { $why = "서버에서 파일을 찾을 수 없습니다" }
+      elseif ($why -like "확인:*") { $why = "받은 파일이 서버 것과 달라 넣지 않았습니다" }
+      elseif ($why -match "timed out|시간|응답이 없습니다") { $why = "시간이 초과되었습니다" }
+      elseif ($why -match "403|Forbidden") { $why = "받을 권한이 없다고 합니다" }
+      elseif ($why -match "너무 작") { $why = "파일이 제대로 받아지지 않았습니다" }
+      elseif ($why -match "remote name|연결할 수 없|Unable to connect|연결:") { $why = "인터넷 연결이 끊겼습니다" }
+      if ($r.Fail -eq 1) { $r.FirstWhy = $why }
+      $r.FailNames += $m.File
+      Log "  [실패] $($m.File) — $($_.Exception.Message)"
+    }
+  }
+  return $r
+}
+
 function Install-Mods {
   $force = Test-ShiftHeld
   $script:loaderNote = ""
@@ -1283,43 +1468,8 @@ function Install-Mods {
       return
     }
 
-    $ok = 0; $fail = 0; $failNames = @(); $firstWhy = ""
-    for ($i = 0; $i -lt $missing.Count; $i++) {
-      $m = $missing[$i]
-      SetStep ("모드를 받고 있습니다 — " + ($i + 1) + " / " + $missing.Count) (20 + ($i / $missing.Count) * 78)
-      $dest = Join-Path $modsDir $m.File
-      $part = "$dest.part"
-      try {
-        # 이름에 대괄호가 들어간 모드(예: "... [Fabric].jar")가 있다. 그냥 두면
-        # PowerShell 이 대괄호를 와일드카드로 읽어서, 다 받아놓고 이름 바꾸는 데서 실패한다.
-        if (Test-Path -LiteralPath $part) { [IO.File]::Delete($part) }
-        Get-Web $m.Url $part
-        # 받다 만 파일을 모드 폴더에 남기면 마크가 안 켜진다. 다 받은 뒤에만 이름을 바꾼다.
-        if ((Get-Item -LiteralPath $part).Length -lt 1000) { throw "파일이 너무 작습니다" }
-        if (Test-Path -LiteralPath $dest) { [IO.File]::Delete($dest) }
-        [IO.File]::Move($part, $dest)
-        $ok++
-        # 같은 자리에 있던 옛 버전을 치운다. 직접 깔아두신 모드는 이 목록에 없어 건드리지 않는다.
-        $prev = $oldMap[$m.Key]
-        if ($prev -and $prev -ne $m.File) {
-          $oldPath = Join-Path $modsDir $prev
-          if (Test-Path -LiteralPath $oldPath) { [IO.File]::Delete($oldPath); $cleaned++ }
-        }
-      } catch {
-        if (Test-Path -LiteralPath $part) { [IO.File]::Delete($part) }
-        $fail++
-        $why = $_.Exception.Message
-        # 흔한 이유는 사람 말로 바꿔준다
-        if ($why -match "404|NotFound") { $why = "서버에서 파일을 찾을 수 없습니다" }
-        elseif ($why -match "timed out|시간") { $why = "시간이 초과되었습니다" }
-        elseif ($why -match "403|Forbidden") { $why = "받을 권한이 없다고 합니다" }
-        elseif ($why -match "너무 작") { $why = "파일이 제대로 받아지지 않았습니다" }
-        elseif ($why -match "remote name|연결할 수 없|Unable to connect") { $why = "인터넷 연결이 끊겼습니다" }
-        if ($fail -eq 1) { $firstWhy = $why }
-        $failNames += $m.File
-        Log "  [실패] $($m.File) — $($_.Exception.Message)"
-      }
-    }
+    $got = Get-MissingMods $modsDir $missing $oldMap
+    $ok = $got.Ok; $fail = $got.Fail; $failNames = $got.FailNames; $firstWhy = $got.FirstWhy; $cleaned += $got.Cleaned
 
     SetStep "같은 모드가 두 벌 있는지 확인하고 있습니다..." 98
     $dup = Resolve-DuplicateMods $target $want $oldMap
@@ -1422,7 +1572,8 @@ function Refresh-Stamps($keepMessage) {
     if (-not $same) {
       try {
         $tmpz = Join-Path $env:TEMP "patch-ver-check.zip"
-        Get-Web $PatchUrl $tmpz
+        $pe2 = (Get-Rel).files."Elly-Korean-Patch.zip"
+        Get-Web ($PatchUrl + "?v=" + ([string]$pe2.sha256).Substring(0, 12)) $tmpz @{ Size = $pe2.size; Sha256 = [string]$pe2.sha256 }
         $srvVer = Get-ZipPackDate $tmpz
         Remove-Item $tmpz -ErrorAction SilentlyContinue
       } catch { }
@@ -1619,12 +1770,16 @@ function Start-Minecraft {
       # 인스턴스 폴더 이름이 곧 인스턴스 이름이다(.minecraft 안쪽이면 한 칸 위)
       $inst = Split-Path $target -Leaf
       if ($inst -eq "minecraft" -or $inst -eq ".minecraft") { $inst = Split-Path (Split-Path $target -Parent) -Leaf }
+      $memMsg = Raise-GameMemory
       Start-Process $lc.Exe -ArgumentList @("--launch", $inst)
       $tail = if ($added -eq "넣음") { " 멀티플레이 목록에 엘리서버를 넣어두었습니다." } else { "" }
+      if ($memMsg) { $tail += " $memMsg" }
       Say "마인크래프트를 실행합니다. 잠시만 기다려 주세요.$tail"
     } else {
+      $memMsg = Raise-GameMemory
       Start-Process $lc.Exe
-      Say "$($lc.Name) 를 열었습니다. 인스턴스에서 [플레이] 를 눌러주세요."
+      $tail = if ($memMsg) { " $memMsg" } else { "" }
+      Say "$($lc.Name) 를 열었습니다. 인스턴스에서 [플레이] 를 눌러주세요.$tail"
     }
   } catch { Say "실행하지 못했습니다. 런처에서 직접 켜주세요." }
 }
@@ -2029,6 +2184,425 @@ function Tend-Launcher {
     } catch { Log "실행 파일 확인 실패: $($_.Exception.Message)" }
   } catch { Log "실행 파일 돌보기 실패: $($_.Exception.Message)" }
 }
+
+# ── 게임 메모리 올리기 (엘리서버 프리즘 인스턴스만) ──
+# 11/20 친구 두 분이 접속 중에 "메모리를 전부 사용" 화면으로 튕겼다. 예전 설치 프로그램이 8GB PC 에
+# 4GB 만 줬다. 도우미가 켜질 때와 [실행] 직전에 인스턴스의 최대 메모리를 보고, 모자라면 올린다.
+#  - 친구가 더 높게 정해 두었으면 절대 내리지 않는다.
+#  - 프리즘이 켜져 있으면 건드리지 않는다(프리즘이 끌 때 자기 값으로 instance.cfg 를 다시 쓴다).
+#  - 커스포지·모드린스 프로필과 잔누 인스턴스는 건드리지 않는다.
+function Get-WantedGameMemory {
+  $gb = 8
+  try { $gb = [Math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB) } catch { }
+  if ($gb -ge 15) { return @{ Pc = $gb; Max = 6144 } }
+  if ($gb -ge 7)  { return @{ Pc = $gb; Max = 5120 } }
+  return @{ Pc = $gb; Max = 4096 }
+}
+function Read-IniValue([string]$text, [string]$key) {
+  $m = [regex]::Match($text, '(?m)^' + [regex]::Escape($key) + '=(.*?)\r?$')
+  if ($m.Success) { return $m.Groups[1].Value.Trim() }
+  return $null
+}
+# 돌려주는 값: $null(바꾼 것 없음) 또는 안내 한 줄
+function Raise-GameMemory {
+  if ($Server -ne "elly") { return $null }
+  try {
+    $target = Get-SavedTarget
+    if (-not $target) { return $null }
+    $inst = $target
+    $leaf = Split-Path $inst -Leaf
+    if ($leaf -eq ".minecraft" -or $leaf -eq "minecraft") { $inst = Split-Path $inst -Parent }
+    $icfg = Join-Path $inst "instance.cfg"
+    # 커스포지 프로필: 프로필 폴더의 minecraftinstance.json 의 allocatedMemory 한 칸만 바꾼다(나머지 글자는 그대로)
+    $cfj = Join-Path $target "minecraftinstance.json"
+    if (-not (Test-Path -LiteralPath $icfg) -and (Test-Path -LiteralPath $cfj)) {
+      if (Get-Process -Name "CurseForge" -ErrorAction SilentlyContinue) { Log "메모리: 커스포지가 켜져 있어 건너뜀"; return $null }
+      if (Test-MinecraftRunning) { Log "메모리: 게임이 켜져 있어 건너뜀"; return $null }
+      $jt = [IO.File]::ReadAllText($cfj, [Text.Encoding]::UTF8)
+      $mm = [regex]::Match($jt, '"allocatedMemory"\s*:\s*(\d+)')
+      if (-not $mm.Success) { Log "메모리: 커스포지 프로필에 메모리 칸이 없어 건너뜀"; return $null }
+      $curMb = [int]$mm.Groups[1].Value
+      $want = Get-WantedGameMemory
+      Log ("메모리(커스포지): PC {0}GB, 지금 {1}MB, 권장 {2}MB" -f $want.Pc, $curMb, $want.Max)
+      if ($curMb -ge $want.Max) { return $null }
+      $bak = "$cfj.before-memory"
+      if (-not (Test-Path -LiteralPath $bak)) { [IO.File]::Copy($cfj, $bak) }
+      $grp = $mm.Groups[1]
+      $jt2 = $jt.Substring(0, $grp.Index) + [string]$want.Max + $jt.Substring($grp.Index + $grp.Length)
+      $bom = $false; $b = [IO.File]::ReadAllBytes($cfj); if ($b.Length -ge 3 -and $b[0] -eq 0xEF -and $b[1] -eq 0xBB -and $b[2] -eq 0xBF) { $bom = $true }
+      [IO.File]::WriteAllText($cfj, $jt2, (New-Object Text.UTF8Encoding($bom)))
+      Log ("메모리(커스포지): {0}MB -> {1}MB 로 올림" -f $curMb, $want.Max)
+      return (Get-MemoryMsg $want)
+    }
+    if (-not (Test-Path -LiteralPath $icfg)) { Log "메모리: 프리즘·커스포지 인스턴스가 아니라 건너뜀 ($target)"; return $null }
+    if (Get-Process -Name "prismlauncher" -ErrorAction SilentlyContinue) { Log "메모리: 프리즘이 켜져 있어 건너뜀"; return $null }
+
+    $text = [IO.File]::ReadAllText($icfg, [Text.Encoding]::UTF8)
+    # 지금 실제로 쓰이는 값: 인스턴스가 따로 정했으면 그 값, 아니면 프리즘 전체 설정(없으면 프리즘 기본 4096)
+    $cur = $null
+    if ((Read-IniValue $text "OverrideMemory") -eq "true") { $cur = Read-IniValue $text "MaxMemAlloc" }
+    if (-not $cur) {
+      $pcfg = Join-Path (Split-Path (Split-Path $inst -Parent) -Parent) "prismlauncher.cfg"
+      if (Test-Path -LiteralPath $pcfg) { $cur = Read-IniValue ([IO.File]::ReadAllText($pcfg, [Text.Encoding]::UTF8)) "MaxMemAlloc" }
+    }
+    $curMb = 4096
+    if ($cur -and ($cur -match '^\d+$')) { $curMb = [int]$cur }
+    $want = Get-WantedGameMemory
+    Log ("메모리: PC {0}GB, 지금 {1}MB, 권장 {2}MB" -f $want.Pc, $curMb, $want.Max)
+    if ($curMb -ge $want.Max) { return $null }
+
+    # 처음 한 번만 원본을 남겨 둔다
+    $bak = "$icfg.before-memory"
+    if (-not (Test-Path -LiteralPath $bak)) { [IO.File]::Copy($icfg, $bak) }
+    $nl = if ($text -match "`r`n") { "`r`n" } else { "`n" }
+    $set = [ordered]@{ OverrideMemory = "true"; MaxMemAlloc = [string]$want.Max }
+    $minNow = Read-IniValue $text "MinMemAlloc"
+    if (-not ($minNow -match '^\d+$') -or [int]$minNow -gt $want.Max) { $set["MinMemAlloc"] = "1024" }
+    $lines = [System.Collections.Generic.List[string]]@($text -split "\r?\n")
+    while ($lines.Count -gt 0 -and $lines[$lines.Count - 1] -eq "") { $lines.RemoveAt($lines.Count - 1) }
+    $seen = @{}
+    for ($i = 0; $i -lt $lines.Count; $i++) {
+      $k = ($lines[$i] -split '=', 2)[0]
+      if ($set.Contains($k)) { $lines[$i] = "$k=$($set[$k])"; $seen[$k] = $true }
+    }
+    # 없던 줄은 [General] 바로 아래에 넣는다
+    $at = $lines.IndexOf("[General]")
+    if ($at -lt 0) { $lines.Insert(0, "[General]"); $at = 0 }
+    foreach ($k in $set.Keys) { if (-not $seen[$k]) { $at++; $lines.Insert($at, "$k=$($set[$k])") } }
+    [IO.File]::WriteAllText($icfg, (($lines -join $nl) + $nl), (New-Object Text.UTF8Encoding($false)))
+    Log ("메모리: {0}MB -> {1}MB 로 올림" -f $curMb, $want.Max)
+
+    return (Get-MemoryMsg $want)
+  } catch { Log "메모리: 올리지 못함: $($_.Exception.Message)"; return $null }
+}
+function Get-MemoryMsg($want) {
+  $g = [int]($want.Max / 1024)
+  if ($want.Pc -lt 7) { return "게임 메모리를 ${g}GB로 올렸습니다. 컴퓨터 메모리가 적은 편이라, 게임 중에는 다른 프로그램을 모두 닫아 주세요." }
+  if ($want.Pc -lt 11) { return "게임 메모리를 ${g}GB로 올렸습니다. 게임 중에는 크롬 같은 무거운 프로그램을 닫아 주세요." }
+  return "게임 메모리를 ${g}GB로 올렸습니다."
+}
+# ── 문제 해결: 공용 (엘리·잔누 배포본에 같은 내용) ──
+# 원칙: 직접 넣으신 모드(도우미 설치 기록에 없는 것)는 지우지도 옮기지도 않고 이름만 알려 드린다.
+# 단축키·options.txt 는 여기서 건드리지 않는다.
+function Format-Size([long]$b) {
+  if ($b -ge 1MB) { return ("{0:N1}MB" -f ($b / 1MB)) }
+  if ($b -ge 1KB) { return ("{0:N0}KB" -f ($b / 1KB)) }
+  return ("{0}B" -f $b)
+}
+# 이름이 많으면 앞의 몇 개만 적고 "외 N개" 로 줄인다
+function Format-Names($names, [int]$max = 8) {
+  $a = @($names | Where-Object { $_ })
+  if ($a.Count -le $max) { return ($a -join ", ") }
+  return (($a[0..($max - 1)] -join ", ") + " 외 " + ($a.Count - $max) + "개")
+}
+function Read-ModMap($mapFile) {
+  $map = @{}
+  try {
+    if (Test-Path -LiteralPath $mapFile) {
+      $j = Get-Content -LiteralPath $mapFile -Raw -Encoding UTF8 | ConvertFrom-Json
+      foreach ($pp in $j.PSObject.Properties) { $map[$pp.Name] = [string]$pp.Value }
+    }
+  } catch { }
+  return $map
+}
+# 예/아니요 확인 창. 도우미 창 위에 뜬다.
+function Ask-YesNo($text, $title) {
+  if ($script:Owner) { $r = [System.Windows.Forms.MessageBox]::Show($script:Owner, $text, $title, "YesNo", "Question") }
+  else { $r = [System.Windows.Forms.MessageBox]::Show($text, $title, "YesNo", "Question") }
+  return ($r -eq [System.Windows.Forms.DialogResult]::Yes)
+}
+
+# 서버 리소스팩 저장 폴더: <게임 폴더>\downloads\<uuid>\<sha1>. 마크는 받은 팩을 내용의 sha1 이름으로 둔다.
+#  - 이름(sha1)과 내용이 다르면 받다 만·깨진 파일 → Broken
+#  - 서버가 지금 쓰는 팩(pin)이 아닌 멀쩡한 파일 → Stale (pin 을 모르면 Stale 로 치지 않고 그대로 둔다)
+#  - download*.tmp 는 받다 만 임시 파일 → Broken
+function Get-PackCacheReport([string]$target, [string]$pin) {
+  $pin = ([string]$pin).ToLower()
+  $r = [pscustomobject]@{ Pin = $pin; Broken = @(); Stale = @(); Keep = @(); BrokenBytes = [long]0; StaleBytes = [long]0 }
+  $dl = Join-Path $target "downloads"
+  if (-not (Test-Path -LiteralPath $dl)) { return $r }
+  foreach ($d in @(Get-ChildItem -LiteralPath $dl -Directory -ErrorAction SilentlyContinue)) {
+    if ($d.Name -notmatch '^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$') { continue }
+    foreach ($f in @(Get-ChildItem -LiteralPath $d.FullName -File -ErrorAction SilentlyContinue)) {
+      if ($f.Name -match '^[0-9a-fA-F]{40}$') {
+        $h = $null
+        try { $h = (Get-FileHash -LiteralPath $f.FullName -Algorithm SHA1).Hash.ToLower() } catch { }
+        if (-not $h) { continue }
+        if ($h -ne $f.Name.ToLower()) { $r.Broken += $f.FullName; $r.BrokenBytes += $f.Length }
+        elseif ($pin -and $h -ne $pin) { $r.Stale += $f.FullName; $r.StaleBytes += $f.Length }
+        else { $r.Keep += $f.FullName }
+      } elseif ($f.Name -match '^download.*\.tmp$') {
+        $r.Broken += $f.FullName; $r.BrokenBytes += $f.Length
+      }
+    }
+    [System.Windows.Forms.Application]::DoEvents()
+  }
+  return $r
+}
+# 보고서에 적힌 Broken·Stale 파일만 지운다. 비게 된 uuid 폴더는 치운다.
+function Remove-PackCache($report) {
+  $res = [pscustomobject]@{ Broken = 0; Stale = 0; Bytes = [long]0; Failed = 0 }
+  foreach ($kind in @("Broken", "Stale")) {
+    foreach ($p in @($report.$kind)) {
+      if (-not $p) { continue }
+      try {
+        $len = (Get-Item -LiteralPath $p).Length
+        [IO.File]::Delete($p)
+        $res.$kind = $res.$kind + 1; $res.Bytes += $len
+        Log "  리소스팩 저장 폴더에서 지움($kind): $p"
+      } catch { $res.Failed++; Log "  [못 지움] $p — $($_.Exception.Message)" }
+    }
+  }
+  foreach ($p in (@($report.Broken) + @($report.Stale))) {
+    if (-not $p) { continue }
+    $d = Split-Path $p -Parent
+    try { if ((Test-Path -LiteralPath $d) -and @(Get-ChildItem -LiteralPath $d -Force).Count -eq 0) { [IO.Directory]::Delete($d) } } catch { }
+  }
+  return $res
+}
+
+# 모드 폴더 점검. 지우거나 옮기지 않고 나누기만 한다.
+#  Missing     : 서버 모드인데 없는 것(팩 항목)
+#  Dup         : 서버 모드와 id 가 같은 다른 파일(다른 버전)
+#  HelperExtra : 서버 모드가 아닌데 도우미 설치 기록(mod map)에 있는 것
+#  FriendExtra : 서버 모드가 아니고 기록에도 없는 것(직접 넣으신 것) — 절대 지우지 않는다
+function Get-ModCheck([string]$target, $want, $oldMap) {
+  $modsDir = Join-Path $target "mods"
+  $r = [pscustomobject]@{ Total = @($want).Count; Present = 0; Missing = @(); Dup = @(); HelperExtra = @(); FriendExtra = @() }
+  $have = @{}
+  foreach ($j in @(Get-ChildItem -LiteralPath $modsDir -Filter "*.jar" -File -ErrorAction SilentlyContinue)) { $have[$j.Name] = $j.FullName }
+  $wantFiles = @{}
+  foreach ($w in $want) { $wantFiles[[string]$w.File] = $true; if ($have.ContainsKey([string]$w.File)) { $r.Present++ } else { $r.Missing += $w } }
+  $byId = @{}
+  foreach ($w in $want) {
+    if ($have.ContainsKey([string]$w.File)) { $id = Get-JarModId $have[[string]$w.File]; if ($id) { $byId[$id] = [string]$w.File } }
+    [System.Windows.Forms.Application]::DoEvents()
+  }
+  $mine = @{}
+  if ($oldMap) { foreach ($v in @($oldMap.Values)) { if ($v) { $mine[[string]$v] = $true } } }
+  foreach ($n in @($have.Keys | Sort-Object)) {
+    if ($wantFiles.ContainsKey($n)) { continue }
+    $id = Get-JarModId $have[$n]
+    if ($id -and $byId.ContainsKey($id)) { $r.Dup += $n }
+    elseif ($mine.ContainsKey($n)) { $r.HelperExtra += $n }
+    else { $r.FriendExtra += $n }
+  }
+  return $r
+}
+# 도우미 설치 기록에 있는데 지금 서버 모드가 아닌 jar 만 지운다. 기록에 없는 jar 는 손대지 않는다.
+function Remove-HelperExtras([string]$target, $want, $oldMap) {
+  $gone = @()
+  $chk = Get-ModCheck $target $want $oldMap
+  foreach ($n in @($chk.HelperExtra)) {
+    $p = Join-Path (Join-Path $target "mods") $n
+    try { [IO.File]::Delete($p); $gone += $n; Log "  도우미가 넣었던 모드 지움(서버에서 빠짐): $n" } catch { Log "  [못 지움] $n — $($_.Exception.Message)" }
+  }
+  return $gone
+}
+# ── 문제 해결: 공용 끝 ──
+# ── 문제 해결 (엘리판): 리소스팩 고치기 · 모드 점검 ──
+# 결과는 창 오른쪽 [문제 해결] 칸에 문장으로 남긴다(Show-FixResult 는 화면 쪽에서 정의).
+# 서버가 강제로 쓰게 하는 리소스팩의 sha1. 서명된 배포 목록에 server_pack_sha1 이 있으면 그것을 쓰고,
+# 없으면 한글패치 zip 의 sha1 을 쓴다. (2026-11-16: 서버는 배포 32번 한글패치 197fa194… 를 고정해 쓰고 있고 둘이 같다.
+# 서버가 다른 팩을 고정하게 되면 manifest 에 "server_pack_sha1" 을 넣으면 된다. 값을 모르면 깨진 파일만 정리한다.)
+function Get-ServerPackPin($m) {
+  if (-not $m) { return $null }
+  try { $s = [string]$m.server_pack_sha1; if ($s -match '^[0-9a-fA-F]{40}$') { return $s.ToLower() } } catch { }
+  try { $s = [string]$m.files."Elly-Korean-Patch.zip".sha1; if ($s -match '^[0-9a-fA-F]{40}$') { return $s.ToLower() } } catch { }
+  return $null
+}
+# 내 resourcepacks 의 한글패치가 서명된 배포 목록과 같은지: same / different / missing / unknown(목록 없음)
+function Test-LocalPatch([string]$target, $entry) {
+  if (-not $entry) { return "unknown" }
+  $p = Join-Path (Join-Path $target "resourcepacks") $PatchName
+  if (-not (Test-Path -LiteralPath $p)) { return "missing" }
+  if (Test-Expected $p @{ Size = $entry.size; Sha256 = [string]$entry.sha256; Sha1 = [string]$entry.sha1 }) { return "same" }
+  return "different"
+}
+# 다시 받기 전에 지금 파일을 .bak 하나로 남긴다(늘 같은 이름이라 .bak 은 하나만 생긴다. 마크는 .zip 만 팩으로 읽는다)
+function Backup-LocalPatch([string]$target) {
+  $p = Join-Path (Join-Path $target "resourcepacks") $PatchName
+  if (-not (Test-Path -LiteralPath $p)) { return $null }
+  $bak = "$p.bak"
+  [IO.File]::Copy($p, $bak, $true)
+  Log "  한글패치 백업: $bak"
+  return $bak
+}
+
+function Invoke-PackFix {
+  $what = "리소스팩 고치기"
+  Set-Busy $true
+  try {
+    if (Test-MinecraftRunning) {
+      SetStep "마인크래프트가 켜져 있습니다. 게임을 종료하신 뒤 다시 눌러 주세요." 0
+      Show-FixResult $what @(, @("마인크래프트가 켜져 있어 아무것도 바꾸지 않았습니다. 게임을 종료하신 뒤 다시 눌러 주세요.", "warn"))
+      return
+    }
+    SetStep "설치할 곳을 확인하고 있습니다..." 5
+    $target = Get-Target "리소스팩을 고칠 마인크래프트 폴더를 골라 주세요." (Test-ShiftHeld)
+    if (-not $target) { SetStep "취소되었습니다." 0; return }
+
+    SetStep "배포 목록을 확인하고 있습니다..." 15
+    $m = $null
+    try { $m = Get-Rel } catch { Log "  [배포 목록 확인 실패] $($_.Exception.Message)" }
+    $pin = Get-ServerPackPin $m
+    $pe = $null; if ($m) { try { $pe = $m.files."Elly-Korean-Patch.zip" } catch { } }
+    Log "리소스팩 고치기: 서버 팩 sha1 = $pin"
+
+    SetStep "서버 리소스팩 저장 폴더를 살펴보고 있습니다..." 35
+    $rep = Get-PackCacheReport $target $pin
+    SetStep "한글패치를 확인하고 있습니다..." 55
+    $lp = Test-LocalPatch $target $pe
+
+    $found = @(); $say = @()
+    if ($rep.Broken.Count -gt 0) { $found += "받다 만(깨진) 서버 리소스팩 파일 $($rep.Broken.Count)개 ($(Format-Size $rep.BrokenBytes))"; $say += "받다 만(깨진) 서버 리소스팩 파일이 $($rep.Broken.Count)개 있습니다. ($(Format-Size $rep.BrokenBytes))" }
+    if ($rep.Stale.Count -gt 0) { $found += "지금 서버가 쓰지 않는 옛 서버 리소스팩 파일 $($rep.Stale.Count)개 ($(Format-Size $rep.StaleBytes))"; $say += "지금 서버가 쓰지 않는 옛 서버 리소스팩 파일이 $($rep.Stale.Count)개 있습니다. ($(Format-Size $rep.StaleBytes))" }
+    if ($lp -eq "different") { $found += "한글패치가 배포된 것과 다릅니다"; $say += "한글패치가 배포된 것과 다릅니다." }
+    if ($lp -eq "missing") { $found += "한글패치가 설치되어 있지 않습니다"; $say += "한글패치가 설치되어 있지 않습니다." }
+
+    $lines = @()
+    if ($found.Count -eq 0) {
+      $lines += , @("서버 리소스팩 저장 폴더에 고칠 것이 없습니다.", "ok")
+      if ($lp -eq "same") { $lines += , @("한글패치가 배포된 것과 같습니다.", "ok") }
+      if (-not $pin) { $lines += , @("배포 목록을 받지 못해 깨진 파일만 찾아보았습니다. 잠시 뒤 다시 눌러 주세요.", "warn") }
+      Show-FixResult $what $lines
+      SetStep "리소스팩 점검이 완료되었습니다. 고칠 것이 없습니다." 100
+      return
+    }
+
+    $nl = [Environment]::NewLine
+    $q = "점검 결과입니다." + $nl + $nl + (($found | ForEach-Object { "· " + $_ }) -join $nl) + $nl + $nl
+    if ($rep.Broken.Count -gt 0 -or $rep.Stale.Count -gt 0) { $q += "서버 리소스팩 파일은 다음에 접속하실 때 다시 받아집니다." + $nl }
+    if ($lp -eq "different") { $q += "한글패치는 다시 받고, 지금 파일은 .bak 으로 하나 남겨 둡니다." + $nl }
+    if ($lp -eq "missing") { $q += "한글패치를 새로 받습니다." + $nl }
+    if (-not $pin) { $q += "(배포 목록을 받지 못해 깨진 파일만 정리합니다.)" + $nl }
+    $q += $nl + "고칠까요?"
+    if (-not (Ask-YesNo $q $what)) {
+      $lines += , @("아무것도 바꾸지 않았습니다.", "info")
+      foreach ($f in $say) { $lines += , @($f, "warn") }
+      Show-FixResult $what $lines
+      SetStep "취소되었습니다." 0
+      return
+    }
+
+    SetStep "서버 리소스팩 저장 폴더를 정리하고 있습니다..." 70
+    $del = Remove-PackCache $rep
+    if ($del.Broken -gt 0) { $lines += , @("깨진 서버 리소스팩 파일 $($del.Broken)개를 지웠습니다.", "ok") }
+    if ($del.Stale -gt 0) { $lines += , @("지금 서버가 쓰지 않는 옛 파일 $($del.Stale)개를 지웠습니다.", "ok") }
+    if ($del.Bytes -gt 0) { $lines += , @("저장 공간 $(Format-Size $del.Bytes)를 비웠습니다. 서버 리소스팩은 다음에 접속하실 때 다시 받아집니다.", "info") }
+    if ($del.Failed -gt 0) { $lines += , @("파일 $($del.Failed)개는 지우지 못했습니다. 마인크래프트를 완전히 종료하신 뒤 다시 눌러 주세요.", "warn") }
+    if (-not $pin) { $lines += , @("배포 목록을 받지 못해 깨진 파일만 정리했습니다.", "warn") }
+
+    $patchOk = $true
+    if ($lp -eq "different" -or $lp -eq "missing") {
+      $bak = $null
+      if ($lp -eq "different") { $bak = Backup-LocalPatch $target }
+      Install-Patch
+      Set-Busy $true
+      if ((Test-LocalPatch $target $pe) -eq "same") {
+        $lines += , @($(if ($lp -eq "missing") { "한글패치를 새로 받았습니다." } else { "한글패치를 다시 받았습니다." }), "ok")
+        if ($bak) { $lines += , @("예전 한글패치는 $PatchName.bak 으로 하나 남겨 두었습니다.", "info") }
+      } else {
+        $patchOk = $false
+        $lines += , @("한글패치를 받지 못했습니다. 왼쪽 아래 안내 줄을 확인해 주세요.", "warn")
+      }
+    }
+    Show-FixResult $what $lines
+    if ($patchOk) { SetStep "리소스팩 고치기가 완료되었습니다. 결과는 [문제 해결] 칸에 있습니다." 100 }
+  } catch {
+    SetStep "문제가 생겼습니다 — $($_.Exception.Message)" 0; Log "  [오류] $($_.ScriptStackTrace)"
+  } finally {
+    Set-Busy $false
+  }
+}
+
+function Invoke-ModCheck {
+  $what = "모드 점검"
+  Set-Busy $true
+  try {
+    if (Test-MinecraftRunning) {
+      SetStep "마인크래프트가 켜져 있습니다. 게임을 종료하신 뒤 다시 눌러 주세요." 0
+      Show-FixResult $what @(, @("마인크래프트가 켜져 있어 아무것도 바꾸지 않았습니다. 게임을 종료하신 뒤 다시 눌러 주세요.", "warn"))
+      return
+    }
+    SetStep "설치할 곳을 확인하고 있습니다..." 3
+    $target = Get-Target "모드를 점검할 마인크래프트 폴더를 골라 주세요." (Test-ShiftHeld)
+    if (-not $target) { SetStep "취소되었습니다." 0; return }
+    $modsDir = Join-Path $target "mods"
+    if (-not (Test-Path -LiteralPath $modsDir)) { [void][IO.Directory]::CreateDirectory($modsDir) }
+
+    SetStep "서버 모드 목록을 받고 있습니다..." 8
+    $want = Get-PackWanted $true
+    if (-not $want) {
+      SetStep "서버 모드 목록을 읽지 못했습니다. 잠시 뒤 다시 눌러주세요." 0
+      Show-FixResult $what @(, @("서버 모드 목록을 읽지 못해 아무것도 바꾸지 않았습니다. 잠시 뒤 다시 눌러 주세요.", "warn"))
+      return
+    }
+    $mapFile = Join-Path $env:APPDATA $ModMapName
+    $oldMap = Read-ModMap $mapFile
+    SetStep "모드 폴더를 살펴보고 있습니다..." 14
+    $chk = Get-ModCheck $target $want $oldMap
+    $total = $chk.Total
+
+    $friendLine = $null
+    if ($chk.FriendExtra.Count -gt 0) { $friendLine = , @("직접 넣으신 모드 $($chk.FriendExtra.Count)개는 그대로 두었습니다: $(Format-Names $chk.FriendExtra)", "info") }
+    $lines = @()
+    if ($chk.Missing.Count -eq 0 -and $chk.Dup.Count -eq 0 -and $chk.HelperExtra.Count -eq 0) {
+      $lines += , @("서버 모드 $($total)개가 모두 맞습니다.", "ok")
+      if ($friendLine) { $lines += $friendLine }
+      Show-FixResult $what $lines
+      SetStep "모드 점검이 완료되었습니다. 서버 모드 $($total)개가 모두 맞습니다." 100
+      return
+    }
+
+    $found = @(); $say = @()
+    if ($chk.Missing.Count -gt 0) { $found += "빠진 서버 모드 $($chk.Missing.Count)개"; $say += "빠진 서버 모드가 $($chk.Missing.Count)개 있습니다." }
+    if ($chk.Dup.Count -gt 0) { $found += "같은 모드의 다른 버전 $($chk.Dup.Count)개: $(Format-Names $chk.Dup 5)"; $say += "같은 모드의 다른 버전이 $($chk.Dup.Count)개 있습니다: $(Format-Names $chk.Dup 5)" }
+    if ($chk.HelperExtra.Count -gt 0) { $found += "도우미가 넣었다가 지금 서버에서 빠진 모드 $($chk.HelperExtra.Count)개: $(Format-Names $chk.HelperExtra 5)"; $say += "도우미가 넣었다가 지금 서버에서 빠진 모드가 $($chk.HelperExtra.Count)개 있습니다: $(Format-Names $chk.HelperExtra 5)" }
+    $nl = [Environment]::NewLine
+    $q = "서버 모드 $($total)개 중 $($chk.Present)개가 맞습니다." + $nl + $nl + (($found | ForEach-Object { "· " + $_ }) -join $nl) + $nl + $nl +
+         "빠진 모드는 받고, 옛 버전과 도우미가 넣었던 모드는 정리합니다." + $nl +
+         "직접 넣으신 모드는 지우지 않습니다." + $nl + $nl + "고칠까요?"
+    if (-not (Ask-YesNo $q $what)) {
+      $lines += , @("아무것도 바꾸지 않았습니다. 서버 모드 $($total)개 중 $($chk.Present)개가 맞습니다.", "info")
+      foreach ($f in $say) { $lines += , @($f, "warn") }
+      if ($friendLine) { $lines += $friendLine }
+      Show-FixResult $what $lines
+      SetStep "취소되었습니다." 0
+      return
+    }
+
+    $got = [pscustomobject]@{ Ok = 0; Fail = 0; FailNames = @(); FirstWhy = ""; Cleaned = 0 }
+    if ($chk.Missing.Count -gt 0) {
+      if (-not (Sync-Loader $target)) { return }
+      $got = Get-MissingMods $modsDir $chk.Missing $oldMap
+    }
+    SetStep "같은 모드가 두 벌 있는지 확인하고 있습니다..." 97
+    $dup = Resolve-DuplicateMods $target $want $oldMap
+    $gone = @(Remove-HelperExtras $target $want $oldMap)
+    Save-ModMap $mapFile $want
+    $after = Get-ModCheck $target $want @{}
+
+    if ($after.Missing.Count -eq 0) { $lines += , @("이제 서버 모드 $($total)개가 모두 맞습니다.", "ok") }
+    else { $lines += , @("서버 모드 $($total)개 중 $($after.Present)개가 맞습니다.", "warn") }
+    if ($got.Ok -gt 0) { $lines += , @("빠진 모드 $($got.Ok)개를 받았습니다.", "ok") }
+    if ($got.Fail -gt 0) { $lines += , @("모드 $($got.Fail)개는 받지 못했습니다 — $($got.FirstWhy). 다시 누르시면 못 받은 것만 받습니다: $(Format-Names $got.FailNames 5)", "warn") }
+    $old = $got.Cleaned + $dup.Removed
+    if ($old -gt 0) { $lines += , @("같은 모드의 옛 버전 $($old)개를 지웠습니다.", "ok") }
+    if (@($dup.Moved).Count -gt 0) { $lines += , @("같은 모드가 두 개 있어서 $(@($dup.Moved).Count)개를 mods-중복보관 폴더로 옮겼습니다: $(Format-Names $dup.Moved 5)", "info") }
+    if ($gone.Count -gt 0) { $lines += , @("도우미가 넣었다가 지금 서버에서 빠진 모드 $($gone.Count)개를 지웠습니다: $(Format-Names $gone 5)", "ok") }
+    if ($after.FriendExtra.Count -gt 0) { $lines += , @("직접 넣으신 모드 $($after.FriendExtra.Count)개는 그대로 두었습니다: $(Format-Names $after.FriendExtra)", "info") }
+    Show-FixResult $what $lines
+    if ($got.Fail -gt 0) { SetStep "모드 $($got.Fail)개를 받지 못했습니다. 결과는 [문제 해결] 칸에 있습니다." 100 }
+    else { SetStep "모드 점검이 완료되었습니다. 결과는 [문제 해결] 칸에 있습니다." 100 }
+  } catch {
+    SetStep "문제가 생겼습니다 — $($_.Exception.Message)" 0; Log "  [오류] $($_.ScriptStackTrace)"
+  } finally {
+    Set-Busy $false
+    Refresh-Stamps $true
+  }
+}
+# ── 문제 해결 끝 ──
 # ── 버튼 연결 ─────────────────────────────────────────
 if ($btnLogout) {
   $btnLogout.Add_Click({
@@ -2396,15 +2970,17 @@ if ($mgImg) { $megaphone = New-Object System.Windows.Controls.Image; $megaphone.
 $newsTitle = New-Text "소식" 17 "#2F2D28" $true; $newsTitle.TextWrapping = "NoWrap"; $newsTitle.VerticalAlignment = "Center"
 [void]$newsHead.Children.Add($newsTitle)
 $tabs = New-Object System.Windows.Controls.StackPanel; $tabs.Orientation = "Horizontal"; $tabs.HorizontalAlignment = "Right"
+# 탭 좌우 여백. 3칸일 때는 12 였다. 4칸(문제 해결)을 넣으면 소식 칸 머리(약 333px)에 12 로는 "소식" 제목이 잘려서 7 로 줄였다(2026-11).
+$TabPadX = 7
 function New-Tab($text) {
   $b = New-Object System.Windows.Controls.Border
-  $b.Padding = New-Object System.Windows.Thickness(12, 4, 12, 5); $b.Cursor = "Hand"; $b.BorderThickness = New-Object System.Windows.Thickness(0, 0, 0, 3); $b.Background = [System.Windows.Media.Brushes]::Transparent
+  $b.Padding = New-Object System.Windows.Thickness($TabPadX, 4, $TabPadX, 5); $b.Cursor = "Hand"; $b.BorderThickness = New-Object System.Windows.Thickness(0, 0, 0, 3); $b.Background = [System.Windows.Media.Brushes]::Transparent
   $t = New-Text $text 13 "#3B6F3E" $true; $t.TextWrapping = "NoWrap"
   $b.Child = $t
   return $b
 }
-$tabNotice = New-Tab "공지사항"; $tabNews = New-Tab "서버 소식"; $tabProg = New-Tab "진행도"
-[void]$tabs.Children.Add($tabNotice); [void]$tabs.Children.Add($tabNews); [void]$tabs.Children.Add($tabProg)
+$tabNotice = New-Tab "공지사항"; $tabNews = New-Tab "서버 소식"; $tabProg = New-Tab "진행도"; $tabFix = New-Tab "문제 해결"
+[void]$tabs.Children.Add($tabNotice); [void]$tabs.Children.Add($tabNews); [void]$tabs.Children.Add($tabProg); [void]$tabs.Children.Add($tabFix)
 [System.Windows.Controls.DockPanel]::SetDock($tabs, "Right"); $newsHead.Children.Insert(0, $tabs)
 [System.Windows.Controls.DockPanel]::SetDock($newsHead, "Top"); [void]$newsDock.Children.Add($newsHead)
 $feedScroll = New-Object System.Windows.Controls.ScrollViewer; $feedScroll.VerticalScrollBarVisibility = "Auto"
@@ -2413,18 +2989,53 @@ $feedNews = New-Object System.Windows.Controls.StackPanel
 $feedProg = New-Object System.Windows.Controls.StackPanel
 $feedScroll.Content = $feedNews
 [void]$newsDock.Children.Add($feedScroll)
+
+# ── 문제 해결 칸 ──
+# 안내 한 줄 + 버튼 둘(리소스팩 고치기 · 모드 점검) + 결과. 결과는 소식 칸과 같은 모양으로 문장만 적는다.
+$feedFix = New-Object System.Windows.Controls.StackPanel
+$fixIntro = New-Text "서버에 들어가지지 않거나 한글이 이상하게 보일 때 눌러 주세요. 직접 넣으신 모드는 지우지 않습니다." 12.5 "#5E5A50" $false
+$fixIntro.Margin = New-Object System.Windows.Thickness(4, 2, 4, 10)
+[void]$feedFix.Children.Add($fixIntro)
+$fixTools = New-Object System.Windows.Controls.Primitives.UniformGrid
+$fixTools.Columns = 2; $fixTools.Margin = New-Object System.Windows.Thickness(0, 0, -8, 4)
+$btnFixPack = New-SmallButton "리소스팩 고치기" "box"
+$btnFixMods = New-SmallButton "모드 점검" "gear"
+[void]$fixTools.Children.Add($btnFixPack); [void]$fixTools.Children.Add($btnFixMods)
+[void]$feedFix.Children.Add($fixTools)
+$fixResult = New-Object System.Windows.Controls.StackPanel
+$fixResult.Margin = New-Object System.Windows.Thickness(0, 6, 0, 0)
+[void]$feedFix.Children.Add($fixResult)
+$fixNone = New-Text "아직 점검하지 않았습니다." 13 "#96918A" $false; $fixNone.Margin = New-Object System.Windows.Thickness(4, 6, 4, 6)   # Add-FeedNote 와 같은 모양(그 함수는 아래에서 정의된다)
+[void]$fixResult.Children.Add($fixNone)
+$FixTone = @{ ok = @("#2F7D3A", "#4FA84A"); warn = @("#8A5D14", "#E8923A"); info = @("#34312A", "#8A857B") }
+# lines: @( @(문장, "ok"|"warn"|"info"), ... ). 맨 위 줄에 시각과 무엇을 했는지 적는다.
+function Show-FixResult($what, $lines) {
+  $fixResult.Children.Clear()
+  $first = $true
+  foreach ($ln in @($lines)) {
+    $tone = $FixTone[[string]$ln[1]]; if (-not $tone) { $tone = $FixTone["info"] }
+    $when = if ($first) { (Get-Date -Format "HH:mm") + " · " + $what } else { $null }
+    Add-FeedItem $fixResult $when ([string]$ln[0]) $tone[0] $tone[1] ($first -and [string]$ln[1] -ne "info") $null
+    $first = $false
+  }
+  Select-Tab "fix"
+}
+
 function Select-Tab($which) {
-  foreach ($p in @(@($tabNotice, "notice"), @($tabNews, "news"), @($tabProg, "prog"))) {
+  foreach ($p in @(@($tabNotice, "notice"), @($tabNews, "news"), @($tabProg, "prog"), @($tabFix, "fix"))) {
     $on = ($p[1] -eq $which)
     $p[0].BorderBrush = if ($on) { Brush "#3B8A45" } else { [System.Windows.Media.Brushes]::Transparent }
     $p[0].Child.Foreground = if ($on) { Brush "#2F7D3A" } else { Brush "#8A857B" }
   }
-  $feedScroll.Content = switch ($which) { "notice" { $feedNotice } "news" { $feedNews } default { $feedProg } }
+  $feedScroll.Content = switch ($which) { "notice" { $feedNotice } "news" { $feedNews } "fix" { $feedFix } default { $feedProg } }
   $feedScroll.ScrollToTop()
 }
 $tabNotice.Add_MouseLeftButtonUp({ Select-Tab "notice" })
 $tabNews.Add_MouseLeftButtonUp({ Select-Tab "news" })
 $tabProg.Add_MouseLeftButtonUp({ Select-Tab "prog" })
+$tabFix.Add_MouseLeftButtonUp({ Select-Tab "fix" })
+$btnFixPack.Add_Click({ Invoke-PackFix })
+$btnFixMods.Add_Click({ Invoke-ModCheck })
 Select-Tab "notice"
 
 # ── 공지사항 ─────────────────────────────────────────
@@ -3200,7 +3811,7 @@ $feedTimer.Add_Tick({ Refresh-Feed })
 $srvTimer = New-Object System.Windows.Forms.Timer
 $srvTimer.Interval = 15000
 $srvTimer.Add_Tick({ Update-ServerState; Update-Online })
-$form.Add_ContentRendered({ Tend-Launcher; Refresh-Stamps $false; Update-ServerState; Update-Online; $srvTimer.Start(); Refresh-Feed; $feedTimer.Start(); $rotTimer.Start(); if ($Notice) { Say $Notice } })
+$form.Add_ContentRendered({ Tend-Launcher; Refresh-Stamps $false; Update-ServerState; Update-Online; $srvTimer.Start(); Refresh-Feed; $feedTimer.Start(); $rotTimer.Start(); $memMsg = Raise-GameMemory; if ($Notice -and $memMsg) { Say "$Notice $memMsg" } elseif ($Notice) { Say $Notice } elseif ($memMsg) { Say $memMsg } })
 $form.Add_Closed({
   $srvTimer.Stop(); $srvTimer.Dispose(); $feedTimer.Stop(); $feedTimer.Dispose(); $rotTimer.Stop(); $rotTimer.Dispose()
   try { $script:Owner.ReleaseHandle() } catch { }
