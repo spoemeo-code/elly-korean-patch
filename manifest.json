@@ -1,6 +1,6 @@
 {
-    "version":  37,
-    "signed_at":  "2026-12-16T20:26:53+09:00",
+    "version":  38,
+    "signed_at":  "2026-12-16T20:51:24+09:00",
     "files":  {
                   "bot-endpoint.txt":  {
                                            "sha256":  "0210792b26a8ad44de9ea4efbf0ebf1043d0eac09359d4268061faee3f8bc471",
@@ -33,8 +33,8 @@
                                   "size":  101149
                               },
                   "gui-elly.ps1":  {
-                                       "sha256":  "84048cfa9e68b805c633762d2645bf49fa6d4505bcf906c0c56f296fe0cfea55",
-                                       "size":  244420
+                                       "sha256":  "4b1416ed78383b44b37c24cc2670ceb0d0db70cd50b251d76da9e8da2382826d",
+                                       "size":  245036
                                    },
                   "install-jannu-kopatch.bat":  {
                                                     "sha256":  "ff59a30c48716710d94f5ab759718540f2fcae52e768a84dd376ac384b2c03e4",
@@ -64,7 +64,7 @@
     "jannu":  {
                   "repo":  "JannuH2/Jannu-maku-dudutown",
                   "commit":  "60b006d67f73c599027658e019782c367308a198",
-                  "released_at":  "2026-12-16T20:26:53+09:00",
+                  "released_at":  "2026-12-16T20:51:24+09:00",
                   "message":  "Update lets-do-bakery-farm-charm-compat to 2.1.7 (repo was behind the already-updated client)",
                   "committed_at":  "2026-10-23T08:51:56Z",
                   "files":  {

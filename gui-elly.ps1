@@ -842,7 +842,15 @@ function Get-SavedTarget {
   }
   foreach ($f in @($MainRemember, $PackRemember)) {
     $c = Get-Content (Join-Path $env:APPDATA $f) -Encoding UTF8 -ErrorAction SilentlyContinue | Select-Object -First 1
-    if ($c -and (Test-Path $c)) { return $c }
+    if ($c -and (Test-Path $c)) {
+      # 예전에 고르신 곳이 런처 인스턴스(커스포지·프리즘·모드린스·MultiMC)가 아니면(기본 런처 .minecraft 나 아무 폴더),
+      # 설치 프로그램으로 깐 엘리서버가 있을 때 그쪽을 쓴다. 그대로 두면 "프리즘 런처 받기"만 뜬다(2026-12-16 친구).
+      $st = Get-SetupTarget
+      if ($st -and "$c" -notmatch '\\curseforge\\minecraft\\Instances\\|\\PrismLauncher\\instances\\|\\ModrinthApp\\profiles\\|\\com\.modrinth\.theseus\\profiles\\|\\MultiMC\\instances\\|\\엘리서버\\prism\\instances\\') {
+        return $st
+      }
+      return $c
+    }
   }
   # 설치 프로그램으로 까신 분은 따로 고르지 않아도 그 자리를 쓴다
   return (Get-SetupTarget)
