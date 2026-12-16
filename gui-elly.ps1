@@ -655,9 +655,9 @@ $pathLbl.Margin = New-Object System.Windows.Thickness(2, 6, 0, 8)
 
 $tools = New-Object System.Windows.Controls.Primitives.UniformGrid
 $tools.Columns = 2; $tools.Margin = New-Object System.Windows.Thickness(0, 0, -8, 0)
-$btnOpen    = New-SmallButton "설치된 폴더 열기" "folder"
-$btnChange  = New-SmallButton "설치 위치 바꾸기" "pin"
-$btnLog     = New-SmallButton "기록 보기" "doc"
+$btnOpen    = New-SmallButton "게임 폴더 열기" "folder"
+$btnChange  = New-SmallButton "게임 폴더 바꾸기" "pin"
+$btnLog     = New-SmallButton "문제 기록 보기" "doc"
 # 새 인스턴스를 깔면 단축키가 처음 상태로 돌아간다. 쓰던 곳에서 그것만 옮겨온다.
 $btnKeys    = New-SmallButton "단축키 가져오기" "box"
 $btnRestore = New-SmallButton "설정 되돌리기" "gear"
@@ -672,7 +672,7 @@ foreach ($sb in @($btnOpen, $btnChange, $btnLog, $btnKeys, $btnRestore, $btnAdmi
 [System.Windows.Controls.DockPanel]::SetDock($tools, "Top"); [void]$left.Children.Add($tools)
 
 # 지금 뭘 하는 중인지 한 줄 + 얼마나 됐는지 막대. 글자가 쏟아지는 것보다 읽기 쉽다.
-$hint = New-Text "다른 폴더에 설치 하시려면 Shift 버튼을 누른채 위의 버튼을 눌러주세요" 11.5 "#9A958B" $false
+$hint = New-Text "다른 폴더에 설치하시려면 키보드의 Shift 키를 누른 채 위 버튼을 눌러 주세요" 11.5 "#9A958B" $false
 $hint.Margin = New-Object System.Windows.Thickness(2, 6, 0, 0)
 [System.Windows.Controls.DockPanel]::SetDock($hint, "Bottom"); [void]$left.Children.Add($hint)
 $barBox = New-Object System.Windows.Controls.Grid
@@ -844,13 +844,124 @@ function Get-SavedTarget {
     $c = Get-Content (Join-Path $env:APPDATA $f) -Encoding UTF8 -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($c -and (Test-Path $c)) { return $c }
   }
-  return $null
+  # 설치 프로그램으로 까신 분은 따로 고르지 않아도 그 자리를 쓴다
+  return (Get-SetupTarget)
 }
 function Save-Target($p) {
   foreach ($f in @($MainRemember, $PackRemember)) {
     try { $p | Set-Content (Join-Path $env:APPDATA $f) -Encoding UTF8 } catch { }
   }
   Update-SubText
+}
+
+# ── 처음 설치 (엘리서버 설치 프로그램) ─────────────────
+# 마크를 막 사신 분은 런처도 인스턴스도 없어서 "폴더를 골라 주세요"에서 막혔다(2026-12-16).
+# 설치 프로그램(Elly-Server-Setup.exe)이 %LOCALAPPDATA%\엘리서버 에 프리즘·자바·인스턴스·모드를 모두 깐다.
+# 해시는 이 파일(서명됨)에 고정한다. 설치 프로그램을 새로 배포하면 여기 값도 바꿔야 한다.
+# 맞지 않으면 실행하지 않고 받는 곳을 브라우저로 열어 드린다.
+$SetupHome = if ($Server -eq "elly") { Join-Path $env:LOCALAPPDATA "엘리서버" } else { $null }
+$SetupUrl  = "https://spoemeo-code.github.io/elly-modpack-packwiz/setup/Elly-Server-Setup.exe"
+$SetupSha  = "617087c73189ea1953190e0ae87fc1a1bf5fbbdb6697e9a38e566bfd5ccfd249"
+
+function Get-SetupTarget {
+  if (-not $SetupHome -or $PortableRoot) { return $null }
+  $p = Join-Path $SetupHome "prism\instances\엘리서버\.minecraft"
+  if (Test-Path -LiteralPath $p) { return $p }
+  return $null
+}
+function Test-SetupTarget($target) {
+  if (-not $target -or -not $SetupHome) { return $false }
+  return ("$target".ToLower().StartsWith(($SetupHome + "\").ToLower()))
+}
+
+# 돌려주는 값: "install" / "pick" / $null(나중에)
+function Ask-FirstInstall {
+  $green = [System.Drawing.Color]::FromArgb(34, 139, 84)
+  $f = New-Object System.Windows.Forms.Form
+  $f.Text = "엘리서버 처음 설치"
+  $f.ClientSize = New-Object System.Drawing.Size(540, 300)
+  $f.FormBorderStyle = "FixedDialog"; $f.MaximizeBox = $false; $f.MinimizeBox = $false
+  $f.StartPosition = "CenterParent"; $f.ShowInTaskbar = $false
+  $f.BackColor = [System.Drawing.Color]::FromArgb(250, 248, 242)
+  try { if ($script:WinIcon) { $f.Icon = $script:WinIcon } } catch { }
+  $font = New-Object System.Drawing.Font("맑은 고딕", 10)
+  $h = New-Object System.Windows.Forms.Label
+  $h.Text = "이 PC에는 아직 엘리서버가 설치되어 있지 않습니다."
+  $h.Font = New-Object System.Drawing.Font("맑은 고딕", 12, [System.Drawing.FontStyle]::Bold)
+  $h.Location = New-Object System.Drawing.Point(24, 20); $h.Size = New-Object System.Drawing.Size(500, 28)
+  $t = New-Object System.Windows.Forms.Label
+  $t.Text = "[처음 설치]를 누르시면 게임에 필요한 것을 모두 자동으로 설치합니다." + [Environment]::NewLine +
+            "프리즘 런처, 자바, 서버 모드, 한글패치까지 한 번에 설치되며 다른 프로그램을 따로 받으실 필요가 없습니다." + [Environment]::NewLine + [Environment]::NewLine +
+            "설치가 끝나면 서버를 켜고 게임까지 바로 실행합니다."
+  $t.Font = $font; $t.ForeColor = [System.Drawing.Color]::FromArgb(70, 72, 66)
+  $t.Location = New-Object System.Drawing.Point(24, 56); $t.Size = New-Object System.Drawing.Size(500, 110)
+  $b1 = New-Object System.Windows.Forms.Button
+  $b1.Text = "처음 설치 (추천)"
+  $b1.Font = New-Object System.Drawing.Font("맑은 고딕", 11, [System.Drawing.FontStyle]::Bold)
+  $b1.Location = New-Object System.Drawing.Point(24, 172); $b1.Size = New-Object System.Drawing.Size(492, 50)
+  $b1.FlatStyle = "Flat"; $b1.FlatAppearance.BorderSize = 0; $b1.BackColor = $green; $b1.ForeColor = [System.Drawing.Color]::White; $b1.Cursor = "Hand"
+  $b1.Add_Click({ $f.Tag = "install"; $f.Close() })
+  $b2 = New-Object System.Windows.Forms.Button
+  $b2.Text = "이미 쓰던 마인크래프트 고르기"
+  $b2.Font = $font; $b2.Location = New-Object System.Drawing.Point(24, 236); $b2.Size = New-Object System.Drawing.Size(320, 40)
+  $b2.FlatStyle = "Flat"; $b2.Cursor = "Hand"
+  $b2.Add_Click({ $f.Tag = "pick"; $f.Close() })
+  $b3 = New-Object System.Windows.Forms.Button
+  $b3.Text = "나중에"
+  $b3.Font = $font; $b3.Location = New-Object System.Drawing.Point(356, 236); $b3.Size = New-Object System.Drawing.Size(160, 40)
+  $b3.FlatStyle = "Flat"; $b3.Cursor = "Hand"
+  $b3.Add_Click({ $f.Tag = $null; $f.Close() })
+  $f.Controls.AddRange(@($h, $t, $b1, $b2, $b3))
+  $f.AcceptButton = $b1; $f.CancelButton = $b3
+  if ($script:Owner) { [void]$f.ShowDialog($script:Owner) } else { [void]$f.ShowDialog() }
+  $r = $f.Tag; $f.Dispose()
+  Log "처음 설치 물음: $r"
+  return $r
+}
+
+# 설치 프로그램을 받아 확인한 뒤 실행하고, 끝날 때까지 창을 살려 둔 채 기다린다.
+# 도우미가 직접 받은 파일에는 "인터넷에서 받은 파일" 표시가 붙지 않아 윈도 경고 창이 뜨지 않는다.
+function Start-FirstInstall {
+  if (-not $SetupHome) { return }
+  if ($script:SetupRunning) { Say "설치 창이 이미 열려 있습니다."; return }
+  $exe = Join-Path $env:TEMP "Elly-Server-Setup.exe"
+  try {
+    Set-Busy $true
+    SetStep "엘리서버 설치 프로그램을 받고 있습니다..." -1
+    Remove-Item -LiteralPath $exe -Force -ErrorAction SilentlyContinue
+    Get-Web $SetupUrl $exe
+    $got = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLower()
+    if ($got -ne $SetupSha) {
+      Log "설치 프로그램 해시 다름: $got"
+      Remove-Item -LiteralPath $exe -Force -ErrorAction SilentlyContinue
+      SetStep "설치 프로그램 확인에 실패했습니다. 받는 곳을 열어 드립니다. 받으신 파일을 실행해 주세요." 0
+      try { Start-Process $SetupUrl } catch { }
+      return
+    }
+    SetStep "설치 창이 열렸습니다. 설치 창의 안내를 따라 주세요." -1
+    $script:SetupRunning = $true
+    $p = Start-Process -FilePath $exe -PassThru
+    # 기다리는 동안 도우미 창을 닫으시면 그냥 빠져나간다(설치 창은 혼자 끝까지 간다)
+    while (-not $p.HasExited) {
+      Start-Sleep -Milliseconds 100; [System.Windows.Forms.Application]::DoEvents()
+      try { if ($form -is [System.Windows.Window] -and -not $form.IsLoaded) { return } } catch { return }
+    }
+    Log "설치 프로그램 끝: $($p.ExitCode)"
+    $st = Get-SetupTarget
+    if ($st) {
+      Save-Target $st
+      SetStep "설치가 완료되었습니다. 이어서 게임을 켭니다..." 100
+    } else {
+      SetStep "설치가 끝나지 않았습니다. 다시 하시려면 [게임 실행]을 눌러 주세요." 0
+    }
+  } catch {
+    Log "  [처음 설치 오류] $($_.Exception.Message)"
+    try { SetStep "설치 프로그램을 받지 못했습니다. 인터넷 연결을 확인하신 뒤 다시 눌러 주세요." 0 } catch { }
+  } finally {
+    $script:SetupRunning = $false
+    try { Set-Busy $false } catch { }
+    try { Refresh-Stamps $true } catch { }
+  }
 }
 
 # 고른 폴더가 커스포지 프로필(커스포지 Instances 폴더 아래)인가
@@ -868,9 +979,16 @@ function Update-SubText {
 }
 
 function Get-Target($caption, $force) {
+  $script:FirstInstallRan = $false
   if (-not $force) {
     $saved = Get-SavedTarget
     if ($saved) { return $saved }
+    # 아무것도 없으면 폴더부터 묻지 않고 처음 설치를 먼저 권한다
+    if ($SetupHome -and -not $PortableRoot) {
+      $a = Ask-FirstInstall
+      if ($a -eq "install") { $null = Start-FirstInstall; $script:FirstInstallRan = $true; return (Get-SetupTarget) }
+      if ($a -ne "pick") { return $null }
+    }
   }
   $p = Show-FolderPicker $caption
   if ($p) { Save-Target $p }
@@ -907,10 +1025,10 @@ function Install-Patch {
   try {
     # 한글패치는 켜둔 채로도 넣을 수 있다. 넣고 나서 F3 + T 를 누르면 바로 적용된다.
     $mcOn = Test-MinecraftRunning
-    if ($mcOn) { SetStep "게임이 켜진 채로 받으시면 리소스팩을 직접 켜주셔야 할 수 있습니다." -1 }
+    if ($mcOn) { SetStep "게임이 켜진 채로 받으시면 한글패치를 직접 켜 주셔야 할 수 있습니다." -1 }
     SetStep "설치할 곳을 확인하고 있습니다..." 5
     $target = Get-Target "한글패치를 어느 마인크래프트에 넣을까요?" $force
-    if (-not $target) { SetStep "취소되었습니다." 0; return }
+    if (-not $target) { if (-not $script:FirstInstallRan) { SetStep "취소되었습니다." 0 }; return }
 
     SetStep "최신 한글패치를 받고 있습니다..." 15
     $tmp = Join-Path $env:TEMP "elly-patch-download.zip"
@@ -923,7 +1041,7 @@ function Install-Patch {
     try { $pe = (Get-Rel).files."Elly-Korean-Patch.zip" } catch { Log "  [배포 목록 확인 실패] $($_.Exception.Message)" }
     $pexp = $null; if ($pe) { $pexp = @{ Size = $pe.size; Sha256 = [string]$pe.sha256 } }
     try { Get-Web ($PatchUrl + $pv) $tmp $pexp }
-    catch { if ("$($_.Exception.Message)" -like "확인:*") { Remove-Item $tmp -ErrorAction SilentlyContinue; SetStep "배포되지 않은 한글패치라 받지 않았습니다." 0; Log "한글패치 해시가 배포 목록과 다름(거울)"; return }; throw }
+    catch { if ("$($_.Exception.Message)" -like "확인:*") { Remove-Item $tmp -ErrorAction SilentlyContinue; SetStep "확인되지 않은 한글패치라 받지 않았습니다. 잠시 뒤 다시 눌러 주세요." 0; Log "한글패치 해시가 배포 목록과 다름(거울)"; return }; throw }
     if (-not $pe -or (Rel-Sha256 $tmp) -ne ([string]$pe.sha256).ToLower()) {
       Remove-Item $tmp -ErrorAction SilentlyContinue
       SetStep "배포되지 않은 한글패치라 받지 않았습니다." 0
@@ -939,11 +1057,11 @@ function Install-Patch {
     $z.Dispose()
     if (-not $hasMeta -or $langCount -eq 0) {
       Remove-Item $tmp -ErrorAction SilentlyContinue
-      SetStep "받은 파일이 리소스팩이 아닙니다. 엘리에게 알려주세요." 0
+      SetStep "받은 파일이 올바른 한글패치가 아닙니다. 엘리에게 알려 주세요." 0
       return
     }
 
-    SetStep "리소스팩 폴더에 넣고 있습니다..." 70
+    SetStep "한글패치를 게임에 넣고 있습니다..." 70
     $rp = Join-Path $target "resourcepacks"
     if (-not (Test-Path $rp)) { New-Item -ItemType Directory -Path $rp -Force | Out-Null }
 
@@ -966,7 +1084,7 @@ function Install-Patch {
       if ($mcOn) {
         SetStep "마인크래프트가 한글패치를 쓰는 중이라 바꿀 수 없습니다. 게임을 끄고 다시 눌러주세요." 0
       } else {
-        SetStep "리소스팩 폴더에 넣지 못했습니다 — $($_.Exception.Message)" 0
+        SetStep "한글패치를 게임에 넣지 못했습니다 — $($_.Exception.Message)" 0
       }
       return
     }
@@ -984,12 +1102,12 @@ function Install-Patch {
         }
       } catch { }
       if ($already) {
-        SetStep "한글패치를 넣었습니다. 마인크래프트에서 F3 + T 를 누르시면 바로 적용됩니다. (번역 $langCount 개)" 100
+        SetStep "한글패치를 넣었습니다. 마인크래프트 화면에서 F3 키와 T 키를 함께 누르시면 바로 적용됩니다. (번역 파일 $($langCount)개)" 100
       } else {
         # 게임이 켜져 있으면 리소스팩 목록을 건드릴 수 없다. 직접 켜는 길과
         # 자동으로 켜지는 길을 둘 다 알려드린다.
         SetStep ("한글패치를 넣었습니다. 게임이 켜진 채로 받으셔서 아직 적용되지 않았습니다." + [char]13 + [char]10 +
-                 "설정 → 리소스팩 에서 [엘리 한글패치] 를 오른쪽으로 옮겨주세요. (게임을 끄고 다시 누르시면 자동으로 켜집니다)") 100
+                 "마인크래프트 [설정] → [리소스 팩]에서 [엘리 한글패치]를 오른쪽 칸으로 옮겨 주세요. (게임을 끄고 다시 누르시면 자동으로 켜집니다)") 100
       }
       return
     }
@@ -1334,7 +1452,7 @@ function Sync-Loader($target) {
     $have = [string]$(if ($c.version) { $c.version } else { $c.cachedVersion })
     try { if ([version]$have -ge $wantV) { return $true } } catch { }
     if (Get-Process -Name "prismlauncher" -ErrorAction SilentlyContinue) {
-      SetStep "프리즘 런처의 패브릭 버전을 올려야 합니다. 프리즘 런처를 닫은 뒤 다시 눌러주세요." 0
+      SetStep "프리즘 런처가 모드를 실행할 수 있도록 새로 고쳐야 합니다. 프리즘 런처를 닫은 뒤 다시 눌러 주세요." 0
       return $false
     }
     $bak = "$mmc.bak-" + (Get-Date -Format "yyyyMMdd-HHmmss")
@@ -1428,14 +1546,14 @@ function Install-Mods {
     }
     SetStep "설치할 곳을 확인하고 있습니다..." 3
     $target = Get-Target "$PackLabel 모드를 어느 마인크래프트에 맞출까요?" $force
-    if (-not $target) { SetStep "취소되었습니다." 0; return }
+    if (-not $target) { if (-not $script:FirstInstallRan) { SetStep "취소되었습니다." 0 }; return }
 
     $modsDir = Join-Path $target "mods"
     if (-not (Test-Path $modsDir)) { New-Item -ItemType Directory -Path $modsDir -Force | Out-Null }
 
     # 호환이 안 맞아 일부러 안 올리고 두는 때가 있어서, 배포 선언 전에는 받지 않는다.
     if ($script:packLocked) {
-      SetStep "아직 배포되지 않았습니다. 누누님이 배포를 완료하시면 받으실 수 있습니다." 0
+      SetStep "아직 준비되지 않았습니다. 누누님이 준비를 마치시면 받으실 수 있습니다." 0
       return
     }
     SetStep "서버 모드 목록을 받고 있습니다..." 8
@@ -1460,7 +1578,7 @@ function Install-Mods {
     $cleaned = 0
 
     if ($missing.Count -eq 0) {
-      SetStep "같은 모드가 두 벌 있는지 확인하고 있습니다..." 90
+      SetStep "겹치는 모드가 있는지 확인하고 있습니다..." 90
       $dup = Resolve-DuplicateMods $target $want $oldMap
       $cfg = Install-Configs $target
       Save-ModMap $mapFile $want
@@ -1471,14 +1589,14 @@ function Install-Mods {
     $got = Get-MissingMods $modsDir $missing $oldMap
     $ok = $got.Ok; $fail = $got.Fail; $failNames = $got.FailNames; $firstWhy = $got.FirstWhy; $cleaned += $got.Cleaned
 
-    SetStep "같은 모드가 두 벌 있는지 확인하고 있습니다..." 98
+    SetStep "겹치는 모드가 있는지 확인하고 있습니다..." 98
     $dup = Resolve-DuplicateMods $target $want $oldMap
     $cleaned += $dup.Removed
     $cfg = Install-Configs $target
     Save-ModMap $mapFile $want
     $cleanNote = $(if ($cleaned -gt 0) { " · 옛 버전 $cleaned 개 정리" } else { "" }) + (Get-ModsNote ([pscustomobject]@{ Removed = 0; Moved = $dup.Moved }) $cfg)
     if ($fail -gt 0) {
-      SetStep "$PackLabel 모드 $ok 개 완료 · $fail 개 실패 — $firstWhy`r`n($($failNames[0])) 다시 누르시면 못 받은 것만 받습니다." 100
+      SetStep "$PackLabel 모드 $ok 개 설치 완료, $fail 개는 받지 못했습니다 — $firstWhy`r`n($($failNames[0])) 다시 누르시면 못 받은 것만 받습니다." 100
     } else {
       SetStep "$PackLabel 모드 업데이트가 완료되었습니다. ($ok 개$cleanNote$($script:loaderNote))" 100
     }
@@ -1511,6 +1629,15 @@ function Get-ZipPackDate($zipPath) {
 
 # 서버가 켜졌다 꺼졌다 하는 동안에도 창이 따라가야 한다. 주소에 붙어보기만 하면
 # 알 수 있어서 가볍다. 15초마다 이것만 다시 본다.
+function Test-ServerUp {
+  try {
+    $c = New-Object System.Net.Sockets.TcpClient
+    $ar = $c.BeginConnect($PingHost, $PingPort, $null, $null)
+    $up = $ar.AsyncWaitHandle.WaitOne(1500, $false) -and $c.Connected
+    $c.Close()
+    return [bool]$up
+  } catch { return $false }
+}
 function Update-ServerState {
   try {
     $c = New-Object System.Net.Sockets.TcpClient
@@ -1543,10 +1670,13 @@ function Refresh-Stamps($keepMessage) {
   # 지금 어디에 설치되는지 — 안 보이면 "어디에 받는다는 거야?"가 된다
   $tp = Get-SavedTarget
   if ($tp) {
-    $pathLbl.Text = if ($PortableRoot) { "설치 위치 : USB 휴대용 (" + $PortableRoot + ")" } else { "설치 위치 : " + (Split-Path $tp -Leaf) }
+    $pathLbl.Text = if ($PortableRoot) { "게임 폴더 : USB 휴대용 (" + $PortableRoot + ")" }
+                    elseif (Test-SetupTarget $tp) { "게임 폴더 : 엘리서버 (설치 프로그램으로 설치)" }
+                    else { "게임 폴더 : " + (Split-Path $tp -Leaf) }
     $pathLbl.ForeColor = [System.Drawing.Color]::FromArgb(90, 94, 86)
   } else {
-    $pathLbl.Text = "설치 위치가 정해지지 않았습니다. 버튼을 누르시면 고르실 수 있습니다."
+    $pathLbl.Text = if ($SetupHome -and -not $PortableRoot) { "아직 엘리서버가 설치되어 있지 않습니다. [게임 실행]을 누르시면 처음 설치를 시작합니다." }
+                    else { "게임 폴더가 아직 정해지지 않았습니다. [게임 폴더 바꾸기] 버튼을 누르시면 고르실 수 있습니다." }
     $pathLbl.ForeColor = [System.Drawing.Color]::FromArgb(186, 86, 76)
   }
   [System.Windows.Forms.Application]::DoEvents()
@@ -1655,15 +1785,19 @@ function Refresh-Stamps($keepMessage) {
   if ($btnRun) {
     $lc = $null
     try { $lc = Find-Launcher (Get-SavedTarget) } catch { }
-    if ($lc -and $lc.Kind -eq "prism") {
+    if (-not (Get-SavedTarget) -and $SetupHome -and -not $PortableRoot) {
+      # 아직 아무것도 없는 분: 이 버튼 하나로 설치부터 접속까지 간다
       $btnRun.Text = "게임 실행"
-      $stampRun.Text = "$($lc.Name)로 바로 실행됩니다"
+      $stampRun.Text = "누르시면 설치부터 서버 접속까지`r`n한 번에 진행합니다"
+    } elseif ($lc -and $lc.Kind -eq "prism") {
+      $btnRun.Text = "게임 실행"
+      $stampRun.Text = "누르시면 서버를 켜고`r`n엘리서버에 바로 접속합니다"
     } elseif ($lc) {
       $btnRun.Text = "게임 실행"
-      $stampRun.Text = "$($lc.Name)가 열립니다`r`n인스턴스에서 [플레이] 를 눌러주세요"
+      $stampRun.Text = "$($lc.Name)가 열립니다`r`n목록에서 $($PackLabel)를 골라 [플레이]를 눌러 주세요"
     } else {
       $btnRun.Text = "프리즘 런처 받기"
-      $stampRun.Text = "엘리서버는 프리즘 런처로 들어옵니다`r`n눌러서 받으실 수 있습니다"
+      $stampRun.Text = "접속하려면 프리즘 런처(게임 실행 프로그램)가`r`n필요합니다. 눌러서 받으실 수 있습니다"
     }
     $stampRun.ForeColor = [System.Drawing.Color]::FromArgb(226, 244, 230)
   }
@@ -1685,6 +1819,11 @@ function Refresh-Stamps($keepMessage) {
 function Find-Prism {
   if ($PortableRoot) {
     $pe = Join-Path $PortableRoot "prism\prismlauncher.exe"
+    if (Test-Path -LiteralPath $pe) { return $pe }
+  }
+  # 설치 프로그램으로 깐 인스턴스는 그 안의 프리즘으로만 켜진다(다른 프리즘은 그 인스턴스를 모른다)
+  if (Test-SetupTarget (Get-SavedTarget)) {
+    $pe = Join-Path $SetupHome "prism\prismlauncher.exe"
     if (Test-Path -LiteralPath $pe) { return $pe }
   }
   $c = @(
@@ -1739,14 +1878,25 @@ function Find-Launcher($target) {
 }
 
 function Start-Minecraft {
+  # 설치·서버 켜기를 기다리는 동안 버튼이 다시 눌려 두 번 돌지 않게
+  if ($script:McRunBusy) { Say "이미 진행 중입니다. 잠시만 기다려 주세요."; return }
+  $script:McRunBusy = $true
+  try { Start-MinecraftInner } finally { $script:McRunBusy = $false }
+}
+function Start-MinecraftInner {
   if (Test-MinecraftRunning) { Say "마인크래프트가 이미 켜져 있습니다."; return }
   $target = Get-SavedTarget
-  if (-not $target) { Say "설치 위치를 먼저 정해주세요. 위의 버튼을 누르시면 고르실 수 있습니다."; return }
+  if (-not $target -and $SetupHome -and -not $PortableRoot) {
+    $target = Get-Target "앞으로 어느 마인크래프트에 설치할까요?" $false
+    # 고르지 않으셨거나 설치가 안 끝났으면 멈춘다. 설치가 끝났거나 쓰던 마크를 고르셨으면 그대로 이어서 켠다.
+    if (-not $target) { return }
+  }
+  if (-not $target) { Say "게임 폴더를 먼저 정해 주세요. 위의 [게임 폴더 바꾸기] 버튼을 누르시면 고르실 수 있습니다."; return }
 
   $lc = Find-Launcher $target
   if (-not $lc) {
     # 엘리서버는 프리즘 런처로 들어온다. 없으면 받는 곳을 열어드린다.
-    Say "프리즘 런처가 필요합니다. 받는 곳을 열어드릴게요."
+    Say "프리즘 런처가 필요합니다. 받는 곳을 열어 드리겠습니다."
     try { Start-Process "https://prismlauncher.org/download/windows/" } catch { }
     return
   }
@@ -1761,6 +1911,11 @@ function Start-Minecraft {
     } catch { Log "실행 전 로더 확인용 pack.toml 못 받음: $($_.Exception.Message)" }
   }
   if (-not (Sync-Loader $target)) { return }
+  # 버튼 하나로 끝나게: 서버가 꺼져 있으면 켜질 때까지 기다렸다가 바로 게임을 켠다(2026-12-16 elly)
+  if ($PingHost -and -not (Test-ServerUp)) {
+    Wake-Server
+    if (-not $script:WakeOk) { return }
+  }
   # 들어갈 서버를 목록에 미리 넣어둔다. 주소를 손으로 적을 일이 없게.
   $added = Add-ServerEntry $target "엘리서버" $ServerAddr
   Log "서버 목록: $added"
@@ -1779,7 +1934,7 @@ function Start-Minecraft {
       $memMsg = Raise-GameMemory
       Start-Process $lc.Exe
       $tail = if ($memMsg) { " $memMsg" } else { "" }
-      Say "$($lc.Name) 를 열었습니다. 인스턴스에서 [플레이] 를 눌러주세요.$tail"
+      Say "$($lc.Name) 를 열었습니다. 목록에서 $($PackLabel)를 골라 [플레이]를 눌러 주세요.$tail"
     }
   } catch { Say "실행하지 못했습니다. 런처에서 직접 켜주세요." }
 }
@@ -1796,7 +1951,7 @@ function Restore-Options {
   Log "되돌리기: $t 에서 찾은 파일 — " + (($all | ForEach-Object { $_.Name + "(" + $_.Length + "B)" }) -join ", ")
   $baks = @($all | Where-Object { $_.Name -ne "options.txt" -and $_.Length -gt 200 } | Sort-Object LastWriteTime -Descending)
   if ($baks.Count -eq 0) {
-    Say "되돌릴 백업이 없습니다. 기록 보기를 눌러 나오는 내용을 서버장에게 보내주세요."
+    Say "되돌릴 이전 설정이 없습니다. [문제 기록 보기]를 눌러 열리는 글을 서버장에게 보내 주세요."
     return
   }
 
@@ -2050,6 +2205,7 @@ function Ask-Secret($winTitle, $line1, $line2) {
 }
 
 function Wake-Server {
+  $script:WakeOk = $false
   Set-Busy $true
   try {
     $key = $null
@@ -2064,14 +2220,14 @@ function Wake-Server {
 
     $r = $null
     try { $r = (Get-WebText ($ep + "/start?t=" + [uri]::EscapeDataString($key))) | ConvertFrom-Json }
-    catch { SetStep "봇에 연결하지 못했습니다. 잠시 뒤 다시 눌러주세요." 0; Log "창구 연결 실패: $($_.Exception.Message)"; return }
+    catch { SetStep "서버 켜기 연결에 실패했습니다. 인터넷 연결을 확인하신 뒤 잠시 뒤 다시 눌러 주세요." 0; Log "창구 연결 실패: $($_.Exception.Message)"; return }
 
     if (-not $r.ok) {
       if ("$($r.why)" -like "*암호*") { try { [IO.File]::Delete($KeyFile) } catch { } }
       SetStep "$($r.why)" 0
       return
     }
-    if ($r.already) { SetStep "서버가 이미 켜져 있습니다. 바로 들어가시면 됩니다." 100; Update-ServerState; return }
+    if ($r.already) { $script:WakeOk = $true; SetStep "서버가 이미 켜져 있습니다. 바로 들어가시면 됩니다." 100; Update-ServerState; return }
     # 암호가 맞았으니 기억해 둔다
     try { $key | Set-Content $KeyFile -Encoding UTF8 } catch { }
 
@@ -2086,6 +2242,7 @@ function Wake-Server {
         $st = (Get-WebText ($ep + "/status?t=" + [uri]::EscapeDataString($key))) | ConvertFrom-Json
         if ($st.ok -and $st.ready) {
           Set-BarStyle "Continuous"
+          $script:WakeOk = $true
           SetStep "서버가 켜졌습니다. 들어가셔도 됩니다. ($el 초 걸림)" 100
           Update-ServerState
           return
@@ -2440,16 +2597,16 @@ function Invoke-PackFix {
     }
     SetStep "설치할 곳을 확인하고 있습니다..." 5
     $target = Get-Target "리소스팩을 고칠 마인크래프트 폴더를 골라 주세요." (Test-ShiftHeld)
-    if (-not $target) { SetStep "취소되었습니다." 0; return }
+    if (-not $target) { if (-not $script:FirstInstallRan) { SetStep "취소되었습니다." 0 }; return }
 
-    SetStep "배포 목록을 확인하고 있습니다..." 15
+    SetStep "정상 파일 정보를 확인하고 있습니다..." 15
     $m = $null
     try { $m = Get-Rel } catch { Log "  [배포 목록 확인 실패] $($_.Exception.Message)" }
     $pin = Get-ServerPackPin $m
     $pe = $null; if ($m) { try { $pe = $m.files."Elly-Korean-Patch.zip" } catch { } }
     Log "리소스팩 고치기: 서버 팩 sha1 = $pin"
 
-    SetStep "서버 리소스팩 저장 폴더를 살펴보고 있습니다..." 35
+    SetStep "서버에서 받아 둔 파일을 살펴보고 있습니다..." 35
     $rep = Get-PackCacheReport $target $pin
     SetStep "한글패치를 확인하고 있습니다..." 55
     $lp = Test-LocalPatch $target $pe
@@ -2462,11 +2619,11 @@ function Invoke-PackFix {
 
     $lines = @()
     if ($found.Count -eq 0) {
-      $lines += , @("서버 리소스팩 저장 폴더에 고칠 것이 없습니다.", "ok")
+      $lines += , @("서버에서 받아 둔 파일에 고칠 것이 없습니다.", "ok")
       if ($lp -eq "same") { $lines += , @("한글패치가 배포된 것과 같습니다.", "ok") }
-      if (-not $pin) { $lines += , @("배포 목록을 받지 못해 깨진 파일만 찾아보았습니다. 잠시 뒤 다시 눌러 주세요.", "warn") }
+      if (-not $pin) { $lines += , @("확인용 정보를 받지 못해 깨진 파일만 찾아보았습니다. 잠시 뒤 다시 눌러 주세요.", "warn") }
       Show-FixResult $what $lines
-      SetStep "리소스팩 점검이 완료되었습니다. 고칠 것이 없습니다." 100
+      SetStep "점검이 완료되었습니다. 고칠 것이 없습니다." 100
       return
     }
 
@@ -2485,13 +2642,13 @@ function Invoke-PackFix {
       return
     }
 
-    SetStep "서버 리소스팩 저장 폴더를 정리하고 있습니다..." 70
+    SetStep "서버에서 받아 둔 파일을 정리하고 있습니다..." 70
     $del = Remove-PackCache $rep
-    if ($del.Broken -gt 0) { $lines += , @("깨진 서버 리소스팩 파일 $($del.Broken)개를 지웠습니다.", "ok") }
+    if ($del.Broken -gt 0) { $lines += , @("깨진 서버 파일 $($del.Broken)개를 지웠습니다.", "ok") }
     if ($del.Stale -gt 0) { $lines += , @("지금 서버가 쓰지 않는 옛 파일 $($del.Stale)개를 지웠습니다.", "ok") }
-    if ($del.Bytes -gt 0) { $lines += , @("저장 공간 $(Format-Size $del.Bytes)를 비웠습니다. 서버 리소스팩은 다음에 접속하실 때 다시 받아집니다.", "info") }
+    if ($del.Bytes -gt 0) { $lines += , @("저장 공간 $(Format-Size $del.Bytes)를 비웠습니다. 서버 파일은 다음에 접속하실 때 자동으로 다시 받아집니다.", "info") }
     if ($del.Failed -gt 0) { $lines += , @("파일 $($del.Failed)개는 지우지 못했습니다. 마인크래프트를 완전히 종료하신 뒤 다시 눌러 주세요.", "warn") }
-    if (-not $pin) { $lines += , @("배포 목록을 받지 못해 깨진 파일만 정리했습니다.", "warn") }
+    if (-not $pin) { $lines += , @("확인용 정보를 받지 못해 깨진 파일만 정리했습니다.", "warn") }
 
     $patchOk = $true
     if ($lp -eq "different" -or $lp -eq "missing") {
@@ -2508,7 +2665,7 @@ function Invoke-PackFix {
       }
     }
     Show-FixResult $what $lines
-    if ($patchOk) { SetStep "리소스팩 고치기가 완료되었습니다. 결과는 [문제 해결] 칸에 있습니다." 100 }
+    if ($patchOk) { SetStep "고치기가 완료되었습니다. 결과는 [문제 해결] 칸에 있습니다." 100 }
   } catch {
     SetStep "문제가 생겼습니다 — $($_.Exception.Message)" 0; Log "  [오류] $($_.ScriptStackTrace)"
   } finally {
@@ -2527,7 +2684,7 @@ function Invoke-ModCheck {
     }
     SetStep "설치할 곳을 확인하고 있습니다..." 3
     $target = Get-Target "모드를 점검할 마인크래프트 폴더를 골라 주세요." (Test-ShiftHeld)
-    if (-not $target) { SetStep "취소되었습니다." 0; return }
+    if (-not $target) { if (-not $script:FirstInstallRan) { SetStep "취소되었습니다." 0 }; return }
     $modsDir = Join-Path $target "mods"
     if (-not (Test-Path -LiteralPath $modsDir)) { [void][IO.Directory]::CreateDirectory($modsDir) }
 
@@ -2577,7 +2734,7 @@ function Invoke-ModCheck {
       if (-not (Sync-Loader $target)) { return }
       $got = Get-MissingMods $modsDir $chk.Missing $oldMap
     }
-    SetStep "같은 모드가 두 벌 있는지 확인하고 있습니다..." 97
+    SetStep "겹치는 모드가 있는지 확인하고 있습니다..." 97
     $dup = Resolve-DuplicateMods $target $want $oldMap
     $gone = @(Remove-HelperExtras $target $want $oldMap)
     Save-ModMap $mapFile $want
@@ -2673,7 +2830,7 @@ if ($btnMods) { $btnMods.Add_Click({ Install-Mods }) }
 $btnRun.Add_Click({
   Log "실행 버튼 누름"
   try { Start-Minecraft; Log "실행 버튼 처리 끝" }
-  catch { Log "  [실행 오류] $($_.Exception.Message)"; Say "실행하지 못했습니다. 기록 보기를 눌러 나오는 내용을 서버장에게 보내주세요." }
+  catch { Log "  [실행 오류] $($_.Exception.Message)"; Say "실행하지 못했습니다. [문제 기록 보기]를 눌러 열리는 글을 서버장에게 보내 주세요." }
 })
 
 $btnPatch.Add_Click({ Install-Patch })
@@ -2682,7 +2839,7 @@ if ($btnJoin) {
   $btnJoin.Add_Click({
     try {
       Set-Clipboard -Value $ServerAddr
-      Say "주소를 복사했습니다. 마인크래프트 → 멀티플레이 → 서버 추가 에 붙여넣어 주세요."
+      Say "주소를 복사했습니다. 마인크래프트의 [멀티플레이] → [서버 추가]에서 주소 칸에 붙여넣어 주세요."
     } catch { Say "복사하지 못했습니다. 직접 입력해 주세요: $ServerAddr" }
   })
 }
@@ -2812,7 +2969,7 @@ $btnKeys.Add_Click({
   $src = Join-Path $from "options.txt"
   $dst = Join-Path $to "options.txt"
   if (-not (Test-Path $src)) { Say "고르신 폴더에 설정 파일이 없습니다."; return }
-  if (-not (Test-Path $dst)) { Say "지금 설치 위치에 설정 파일이 없습니다. 마인크래프트를 한 번 켰다 꺼주세요."; return }
+  if (-not (Test-Path $dst)) { Say "지금 게임 폴더에 설정 파일이 없습니다. 마인크래프트를 한 번 켰다 꺼 주세요."; return }
   try {
     $sKeys = @{}
     foreach ($ln in ((([IO.File]::ReadAllText($src, [Text.Encoding]::UTF8)) -split "`r?`n"))) {
@@ -2865,9 +3022,9 @@ $btnOpen.Add_Click({
 $btnChange.Add_Click({
   # 탐색기에서 직접 고를 수 있게 같은 창을 쓴다. 고른 곳을 두 가지 모두에 적용한다.
   $p = Show-FolderPicker "앞으로 어느 마인크래프트에 설치할까요?"
-  if (-not $p) { Say "설치 위치를 바꾸지 않았습니다."; return }
+  if (-not $p) { Say "게임 폴더를 바꾸지 않았습니다."; return }
   Save-Target $p
-  Say "설치 위치를 바꿨습니다 : $(Split-Path $p -Leaf)"
+  Say "게임 폴더를 바꿨습니다 : $(Split-Path $p -Leaf)"
   Refresh-Stamps $true
 })
 
@@ -2907,7 +3064,7 @@ if ($mapSrc) {
   $isl.Fill = Brush "#6DB54A"; $isl.Stroke = Brush "#E3CF8E"; $isl.StrokeThickness = 8
   $isl.Margin = New-Object System.Windows.Thickness(110, 110, 90, 30)
   [void]$mapGrid.Children.Add($isl)
-  $ph = New-Text "섬 지도 자리 (그림이 오면 바뀝니다)" 13 "#FFFFFF" $true
+  $ph = New-Text "섬 지도를 준비하고 있습니다" 13 "#FFFFFF" $true
   $ph.HorizontalAlignment = "Center"; $ph.VerticalAlignment = "Bottom"; $ph.Margin = New-Object System.Windows.Thickness(0, 0, 0, 12); $ph.Opacity = 0.8
   [void]$mapGrid.Children.Add($ph)
 }
@@ -2998,7 +3155,7 @@ $fixIntro.Margin = New-Object System.Windows.Thickness(4, 2, 4, 10)
 [void]$feedFix.Children.Add($fixIntro)
 $fixTools = New-Object System.Windows.Controls.Primitives.UniformGrid
 $fixTools.Columns = 2; $fixTools.Margin = New-Object System.Windows.Thickness(0, 0, -8, 4)
-$btnFixPack = New-SmallButton "리소스팩 고치기" "box"
+$btnFixPack = New-SmallButton "한글·접속 고치기" "box"
 $btnFixMods = New-SmallButton "모드 점검" "gear"
 [void]$fixTools.Children.Add($btnFixPack); [void]$fixTools.Children.Add($btnFixMods)
 [void]$feedFix.Children.Add($fixTools)
@@ -3680,12 +3837,12 @@ function Show-Online {
   $when = if ($script:pingAt) { $script:pingAt.ToString("tt h:mm", [Globalization.CultureInfo]::GetCultureInfo("ko-KR")) } else { "" }
   $onList.Children.Clear(); $mapLayer.Children.Clear(); $dimBox.Children.Clear()
   if (-not $p) {
-    $mapCount.Text = "서버 꺼짐 · $when"
+    $mapCount.Text = "서버 꺼짐 ($when 기준)"
     $mapLine.Text = "지금은 서버가 꺼져 있습니다. [서버 켜기] 를 누르시면 켤 수 있습니다."
     Add-FeedNote $onList "서버가 꺼져 있습니다."
     return
   }
-  $mapCount.Text = "접속 $($p.Online)명 · $when"
+  $mapCount.Text = "접속 $($p.Online)명 ($when 기준)"
   if ($p.Online -eq 0) {
     $mapLine.Text = "지금은 접속한 사람이 없습니다."
     Add-FeedNote $onList "지금은 접속한 사람이 없습니다."
@@ -3811,7 +3968,7 @@ $feedTimer.Add_Tick({ Refresh-Feed })
 $srvTimer = New-Object System.Windows.Forms.Timer
 $srvTimer.Interval = 15000
 $srvTimer.Add_Tick({ Update-ServerState; Update-Online })
-$form.Add_ContentRendered({ Tend-Launcher; Refresh-Stamps $false; Update-ServerState; Update-Online; $srvTimer.Start(); Refresh-Feed; $feedTimer.Start(); $rotTimer.Start(); $memMsg = Raise-GameMemory; if ($Notice -and $memMsg) { Say "$Notice $memMsg" } elseif ($Notice) { Say $Notice } elseif ($memMsg) { Say $memMsg } })
+$form.Add_ContentRendered({ Tend-Launcher; Refresh-Stamps $false; Update-ServerState; Update-Online; $srvTimer.Start(); Refresh-Feed; $feedTimer.Start(); $rotTimer.Start(); $memMsg = Raise-GameMemory; if ($Notice -and $memMsg) { Say "$Notice $memMsg" } elseif ($Notice) { Say $Notice } elseif ($memMsg) { Say $memMsg }; if ($SetupHome -and -not $PortableRoot -and -not (Get-SavedTarget)) { try { Start-Minecraft } catch { Log "  [처음 실행 오류] $($_.Exception.Message)" } } })
 $form.Add_Closed({
   $srvTimer.Stop(); $srvTimer.Dispose(); $feedTimer.Stop(); $feedTimer.Dispose(); $rotTimer.Stop(); $rotTimer.Dispose()
   try { $script:Owner.ReleaseHandle() } catch { }
